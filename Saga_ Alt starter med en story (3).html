@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saga: Alt starter med en story</title>
+<style>
+:root{
+  --p900:#100118; --p800:#190036; --p700:#310268; --p600:#4D04B1;
+  --sig:#6704FF; --l300:#B7B1FF; --l100:#ECEBFF; --white:#FFFFFF;
+  --bg:#100118; --text:#FFFFFF; --muted:#B7B1FF;
+  --bg-alt:#ECEBFF; --text-alt:#100118; --muted-alt:#4D04B1; --hair-alt:rgba(16,1,24,.16);
+  --surface:rgba(25,0,54,.9); --hair:rgba(183,177,255,.28);
+  --btn-dark:#100118; --btn-dark-hover:#310268;
+  --font-d:"TV 2 Display", Arial, sans-serif;
+  --font-t:"TV 2 Text", Arial, sans-serif;
+  --beat1:120ms; --beat2:280ms; --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg-alt:#190036; --text-alt:#ECEBFF; --muted-alt:#B7B1FF; --hair-alt:rgba(183,177,255,.24);
+    --btn-dark:#310268; --btn-dark-hover:#4D04B1; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg-alt:#190036; --text-alt:#ECEBFF; --muted-alt:#B7B1FF; --hair-alt:rgba(183,177,255,.24);
+  --btn-dark:#310268; --btn-dark-hover:#4D04B1; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-t);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font-d);letter-spacing:-0.02em;font-weight:500;margin:0}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--l300);outline-offset:2px}
+
+/* Scene */
+.scroller{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden;background:var(--p900)}
+#scene{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#scene.dragging{cursor:grabbing}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;opacity:0;transition:opacity var(--beat2) var(--ease);white-space:nowrap;
+  font:500 13px/1.3 var(--font-t);color:var(--l100);background:rgba(16,1,24,.86);border:1px solid var(--hair);
+  border-radius:999px;padding:5px 11px;will-change:transform}
+.lbl b{font-weight:600;color:var(--l300);margin-right:4px}
+.lbl.two{border-radius:10px;text-align:center;padding:6px 11px}
+.lbl.two small{display:block;color:var(--l300);font-size:12px}
+.lbl.tick{background:none;border:none;color:var(--l300);font-size:12px;padding:0}
+.lbl.zone{background:var(--sig);border-color:var(--sig);color:var(--white);font-weight:600}
+.lbl.active{background:var(--sig);border-color:var(--sig);color:var(--white)}
+.lbl.task.done{background:var(--sig);border-color:var(--sig);color:var(--white)}
+.lbl.task.done small{color:var(--l100)}
+.lbl.space{border-radius:12px;padding:8px 12px;display:flex;gap:14px;align-items:center;font-size:14px}
+.lbl.space .tabs{display:flex;gap:6px}
+.lbl.space .tabs span{border:1px solid var(--hair);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--l300)}
+.lbl.space .tabs span.on{background:var(--sig);border-color:var(--sig);color:var(--white)}
+.lbl.colhead{background:none;border:none;font-family:var(--font-d);font-size:16px;font-weight:600;color:var(--white);padding:0}
+.lbl.colhead .n{color:var(--l300);font-weight:500;margin-left:4px}
+.lbl.two.active small{color:var(--l100)}
+.fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;color:var(--l300);text-align:center}
+
+/* Steps */
+.steps{position:relative;margin-top:-100vh;margin-top:-100dvh;z-index:2;pointer-events:none}
+.step{min-height:100vh;min-height:100dvh;display:flex;align-items:center;padding:0 5vw}
+.step:last-child{min-height:120vh}
+.panel{pointer-events:auto;width:38vw;max-width:440px;background:var(--surface);border:1px solid var(--hair);border-radius:16px;
+  padding:28px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:.2;transform:translateY(14px);
+  transition:opacity var(--beat2) var(--ease),transform var(--beat2) var(--ease)}
+.step.is-active .panel{opacity:1;transform:none}
+.panel h2{font-size:clamp(1.6rem,2.4vw,2.15rem);line-height:1.08;margin:6px 0 14px}
+.panel p+p{margin-top:12px}
+.count{font-size:14px;color:var(--l300)}
+.aside{font-size:15px;color:var(--l300)}
+.rule{font-size:15px;border-top:1px solid var(--hair);padding-top:12px}
+.rule strong{color:var(--white)}
+
+.hero .panel{background:none;border:none;-webkit-backdrop-filter:none;backdrop-filter:none;width:auto;max-width:600px;padding:0}
+.hero h1{font-size:clamp(2.7rem,6.4vw,5.6rem);line-height:1;margin:10px 0 22px}
+.hero .lead{font-family:var(--font-d);font-size:clamp(1.1rem,1.6vw,1.35rem);line-height:1.45;color:var(--l100);max-width:34em}
+.hero-meta{color:var(--l300);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16px/1 var(--font-t);text-decoration:none;border:0;cursor:pointer;
+  border-radius:999px;padding:14px 22px;background:var(--sig);color:var(--white);transition:background var(--beat1) var(--ease),transform var(--beat1) var(--ease)}
+.btn:hover{background:var(--p600)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--white);box-shadow:inset 0 0 0 1px var(--l300)}
+.btn.ghost:hover{background:var(--p700)}
+.hint{margin-top:40px;font-size:14px;color:var(--l300)}
+
+.space-switch{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.space-switch button{font:600 14px/1 var(--font-t);border:1px solid var(--l300);background:transparent;color:var(--white);border-radius:999px;padding:10px 14px;cursor:pointer;transition:background var(--beat1) var(--ease)}
+.space-switch button:hover{background:var(--p700)}
+.space-switch button[aria-pressed="true"]{background:var(--sig);border-color:var(--sig)}
+#spaceDesc{margin-top:14px}
+
+/* Progress nav */
+.nav{position:fixed;right:28px;top:50%;transform:translateY(-50%);z-index:5;display:none;flex-direction:column;gap:2px;opacity:0;pointer-events:none;transition:opacity var(--beat2) var(--ease)}
+.nav.show{opacity:1;pointer-events:auto}
+.nav button{all:unset;cursor:pointer;font:500 13px/1 var(--font-t);color:var(--l300);padding:7px 0 7px 14px;border-left:2px solid rgba(183,177,255,.25);transition:color var(--beat1),border-color var(--beat1)}
+.nav button:hover{color:var(--white)}
+.nav button:focus-visible{outline:3px solid var(--l300);outline-offset:2px}
+.nav button.on{color:var(--white);border-left-color:var(--sig)}
+@media (min-width:1180px){.nav{display:flex}}
+
+/* Info card */
+.info{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:8;width:min(360px,calc(100vw - 32px));
+  background:var(--p800);border:1px solid var(--hair);border-radius:16px;padding:22px 22px 20px;
+  opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity var(--beat2) var(--ease),transform var(--beat2) var(--ease)}
+.info.open{opacity:1;transform:none;pointer-events:auto}
+.info h3{font-size:1.3rem;line-height:1.15;margin:0 40px 10px 0}
+.info p{font-size:15px;color:var(--l100)}
+.info .close{position:absolute;top:14px;right:14px;font:600 13px/1 var(--font-t);background:transparent;color:var(--l300);border:1px solid var(--hair);border-radius:999px;padding:7px 11px;cursor:pointer}
+.info .close:hover{background:var(--p700);color:var(--white)}
+
+@media (max-width:899px){
+  body{font-size:16px}
+  .step{align-items:flex-end;padding:0 14px 22px}
+  .panel{width:100%;max-width:none;padding:20px}
+  .panel h2{font-size:1.5rem}
+  .hero{align-items:flex-end}
+  .hero .panel{padding:0 4px 8px}
+  .hint{margin-top:22px}
+  .info{right:16px;left:16px;width:auto}
+}
+
+.more{margin-top:12px}
+.more-btn{display:none}
+@media (max-width:899px){
+  .panel .more{display:none}
+  .panel.expanded .more{display:block}
+  .more-btn{display:inline-flex;margin-top:12px;font:600 14px/1 var(--font-t);background:transparent;color:var(--l300);border:1px solid var(--hair);border-radius:999px;padding:9px 14px;cursor:pointer}
+  .more-btn:hover{background:var(--p700);color:var(--white)}
+}
+
+/* Model */
+.wrap{max-width:860px;margin:0 auto}
+.model-sec h2{font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.04}
+.actions .btn{white-space:nowrap}
+.model-sec{padding:clamp(64px,10vw,120px) 6vw}
+.model{margin:36px 0 0;display:grid;grid-template-columns:minmax(150px,240px) 1fr;column-gap:32px}
+.model dt,.model dd{margin:0;padding:16px 0;border-top:1px solid var(--hair)}
+.model dt{font-family:var(--font-d);font-size:clamp(1.3rem,2.4vw,1.9rem);letter-spacing:-0.02em;color:var(--l300);font-weight:500}
+.model dd{font-family:var(--font-d);font-size:clamp(1.1rem,2vw,1.5rem);color:var(--white);display:flex;align-items:center}
+@media (max-width:599px){.model{grid-template-columns:1fr}.model dd{border-top:none;padding-top:0}}
+.closing{margin-top:64px}
+.closing h2{font-size:clamp(2.2rem,5.4vw,4.4rem);line-height:1}
+.closing p{margin-top:16px;font-family:var(--font-d);font-size:clamp(1.05rem,1.6vw,1.3rem);color:var(--l100);max-width:34em}
+.refs{margin-top:56px;border-top:1px solid var(--hair);padding-top:24px}
+.refs h3{font-size:1.15rem;margin-bottom:10px}
+.refs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.refs a{color:var(--l300);text-underline-offset:3px}
+.refs a:hover{color:var(--white)}
+.foot{margin-top:32px;font-size:13px;color:var(--l300)}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition-duration:0ms !important}
+}
+</style>
+</head>
+<body>
+
+<div class="scroller" id="scroller">
+  <div class="stage">
+    <canvas id="scene" aria-label="3D-modell av hvordan begrepene i Saga henger sammen" role="img"></canvas>
+    <div class="labels" id="labels" aria-hidden="true"></div>
+    <div class="fallback" id="fallback">3D-modellen kunne ikke lastes i denne nettleseren, men teksten fungerer fortsatt.</div>
+  </div>
+
+  <div class="steps">
+    <section class="step hero" id="s0" data-step="0">
+      <div class="panel">
+        <p class="hero-meta">Saga i TV 2 Nyheter</p>
+        <h1>Alt starter med en story</h1>
+        <p class="lead">I Saga bygger vi arbeidet rundt saken, ikke rundt flaten. Ni begreper er alt du trenger for å forstå hvordan det henger sammen. Rull videre, så starter vi inne i saken og zoomer ut, bit for bit.</p>
+        <div class="actions">
+          <a class="btn" href="#s1">Start omvisningen</a>
+          <a class="btn ghost" href="#oppsummering">Hopp til oppsummeringen</a>
+        </div>
+        <p class="hint">Rull ned for å bygge modellen</p>
+      </div>
+    </section>
+
+    <section class="step" id="s1" data-step="1">
+      <div class="panel">
+        <p class="count">1 av 9</p>
+        <h2>Story er saken i sentrum</h2>
+        <p>Når noe skjer, starter du med en story. Den er det felles stedet for alt arbeidet med saken: research, notater, utkast, metadata og medier.</p>
+        <div class="more"><p class="aside">Brukes til breaking, planlagte saker, kamper og løpende dekning. Alle som jobber med saken, ser det samme.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+      </div>
+    </section>
+
+    <section class="step" id="s2" data-step="2">
+      <div class="panel">
+        <p class="count">2 av 9</p>
+        <h2>Én story, mange instanser</h2>
+        <p>Dette er den store endringen. Fra samme story lager du konkrete leveranser: innslag i 21-nyhetene, breaking-melding, artikkel, klipp til TV 2 Play og video til tv2.no.</p>
+        <div class="more"><p>Hver instans har eget manus, egne metadata og egen status, men arver konteksten fra storyen. Saken bor ett sted, leveransen tilpasses hver flate.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+      </div>
+    </section>
+
+    <section class="step" id="s3" data-step="3">
+      <div class="panel">
+        <p class="count">3 av 9</p>
+        <h2>Status viser hvor langt hver instans har kommet</h2>
+        <p>Status bor på instansen, ikke på storyen. Derfor kan breaking-meldingen være publisert mens artikkelen venter på godkjenning. Følg artikkelen gjennom hele løypen.</p>
+        <div class="more"><p>Vaktsjefen ser med én gang hva som trenger handling.</p><p class="aside">Statusnavnene er ikke endelige. TV 2 kan få egne varianter, og flyten kan være ulik for lineær, artikkel og video.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+      </div>
+    </section>
+
+    <section class="step" id="s4" data-step="4">
+      <div class="panel">
+        <p class="count">4 av 9</p>
+        <h2>Rundown setter instansene i rekkefølge</h2>
+        <p>Innslaget om stormen kan havne i alle kjøreplaner der det trengs. Her ser du det i 21-nyhetene, sammen med instanser fra mange andre stories. Ready er klart til sending. Preparing må fortsatt plasseres eller ferdigstilles.</p>
+        <div class="more"><p class="aside">Produsent, programleder, vaktsjef, avvikling og desken ser den samme planen.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+      </div>
+    </section>
+
+    <section class="step" id="s5" data-step="5">
+      <div class="panel">
+        <p class="count">5 av 9</p>
+        <h2>Planning Item legger arbeidet i tid</h2>
+        <p>For å lage leveransene må noe skje: intervjuet kl. 14.00, droneopptaket kl. 16.00, liveinnslaget kl. 18.30. Det som har klokkeslett og varighet, blir et Planning Item.</p>
+        <div class="more"><p class="aside">Planning Items henger på storyen og vises i planleggingsoversiktene.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+      </div>
+    </section>
+
+    <section class="step" id="s6" data-step="6">
+      <div class="panel">
+        <p class="count">6 av 9</p>
+        <h2>Task får resten gjort</h2>
+        <p>En task er noe som skal gjøres, men som ikke trenger et klokkeslett: faktasjekke tallene, klarere en seervideo, sende spørsmål før intervjuet, sjekke navnesupere før sending. Den har en ansvarlig og krysses av når den er gjort.</p>
+        <div class="more"><p class="aside">En task kan henge på en story, en instans, et Planning Item eller en rundown.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+        <p class="rule"><strong>Tommelfingerregel:</strong> Trenger det en tidsluke i planen? Da er det et Planning Item. Ellers er det en task.</p>
+      </div>
+    </section>
+
+    <section class="step" id="s7" data-step="7">
+      <div class="panel">
+        <p class="count">7 av 9</p>
+        <h2>Team eier sakene</h2>
+        <p>Nå zoomer vi ut. Alt du har sett, ligger samlet i storyen «Storm på Vestlandet». Den eies av Nyheter Bergen. Uværet er førsteprioritet i dag, men teamet følger samtidig helt andre saker: Bybanen, en rettssak og et nytt sykehusbygg.</p>
+        <div class="more"><p>Alle i avdelingen, ledere og utgavesjef kan se hva som kommer fra teamet. Teamet styrer også hvem som får sakene tildelt og hvem som får varsler.</p><p class="aside">Planning Items arver teamet fra storyen, så de havner i riktige planleggingsvisninger. Et team kan være en fast desk eller en midlertidig prosjektgruppe.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+      </div>
+    </section>
+
+    <section class="step" id="s8" data-step="8">
+      <div class="panel">
+        <p class="count">8 av 9</p>
+        <h2>Topic samler det som handler om det samme</h2>
+        <p>Team sier hvem som eier en sak. Topic sier hva den handler om, og de to er uavhengige av hverandre. Nyheter Bergen har saker i både «Ekstremvær» og «Bybanen», og i hvert topic dukker det opp saker fra helt andre team.</p>
+        <div class="more"><p class="aside">Slik følger du et tema over tid og finner igjen alt som hører til, uansett hvem som jobber med det. Sporten bruker topics for ligaer, turneringer og sesonger.</p></div>
+        <button class="more-btn" type="button" aria-expanded="false">Les mer</button>
+      </div>
+    </section>
+
+    <section class="step" id="s9" data-step="9">
+      <div class="panel">
+        <p class="count">9 av 9</p>
+        <h2>Space sorterer alt på en måte som gir verdi</h2>
+        <p>Space er måten du sorterer og viser all denne informasjonen på. For Nyheter Bergen kan det for eksempel se slik ut: stories etter prioritet, med instanser, Planning Items og tasks på samme kanban-tavle.</p>
+        <p class="aside">Andre spaces sorterer det samme arbeidet annerledes. Prøv å bytte:</p>
+        <div class="space-switch" role="group" aria-label="Velg space">
+          <button type="button" data-space="team" aria-pressed="true">Nyheter Bergen</button>
+          <button type="button" data-space="topic" aria-pressed="false">Ekstremvær</button>
+          <button type="button" data-space="sport" aria-pressed="false">Eliteserien</button>
+        </div>
+        <p class="aside" id="spaceDesc" aria-live="polite">Team-space: alt Nyheter Bergen har på gang, sortert etter prioritet.</p>
+      </div>
+    </section>
+
+    <section class="step" id="s10" data-step="10">
+      <div class="panel">
+        <h2>Nå har du hele bildet</h2>
+        <p>Dra i modellen for å snu den, og trykk på en del for å lese hva den gjør.</p>
+        <div class="actions"><a class="btn" href="#oppsummering">Se oppsummeringen</a></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<nav class="nav" id="nav" aria-label="Begreper">
+  <button data-go="1">Story</button>
+  <button data-go="2">Instans</button>
+  <button data-go="3">Status</button>
+  <button data-go="4">Rundown</button>
+  <button data-go="5">Planning Item</button>
+  <button data-go="6">Task</button>
+  <button data-go="7">Team</button>
+  <button data-go="8">Topic</button>
+  <button data-go="9">Space</button>
+  <button data-go="10">Utforsk</button>
+</nav>
+
+<aside class="info" id="info" aria-live="polite">
+  <button class="close" type="button" id="infoClose">Lukk</button>
+  <h3 id="infoTitle"></h3>
+  <p id="infoText"></p>
+</aside>
+
+<section class="model-sec" id="oppsummering">
+  <div class="wrap">
+    <h2>Hele modellen på ni linjer</h2>
+    <dl class="model">
+      <dt>Story</dt><dd>er kjernen der dekningen samles.</dd>
+      <dt>Instans</dt><dd>er den konkrete leveransen til en flate.</dd>
+      <dt>Status</dt><dd>viser hvor langt instansen har kommet.</dd>
+      <dt>Rundown</dt><dd>setter instansene i rekkefølge for sending.</dd>
+      <dt>Planning Item</dt><dd>legger arbeidet inn i tid.</dd>
+      <dt>Task</dt><dd>får arbeidet gjort.</dd>
+      <dt>Team</dt><dd>eier arbeidet og styrer hvem som ser det.</dd>
+      <dt>Topic</dt><dd>samler saker som handler om det samme, på tvers av team.</dd>
+      <dt>Space</dt><dd>sorterer og viser alt på en måte som gir verdi.</dd>
+    </dl>
+
+    <div class="closing">
+      <h2>Saken først. Flaten etterpå.</h2>
+      <p>Når alt henger sammen rundt én story, slipper du å lete etter ting og kan bruke tiden på journalistikken.</p>
+      <div class="actions"><a class="btn" href="#s0">Se modellen igjen</a></div>
+    </div>
+
+    <div class="refs">
+      <h3>Les mer i Confluence</h3>
+      <ul>
+        <li><a href="https://tv2norge.atlassian.net/wiki/spaces/Newsroom/pages/8518926536/Konsepter+i+Saga" target="_blank" rel="noopener">Konsepter i Saga</a></li>
+        <li><a href="https://tv2norge.atlassian.net/wiki/spaces/P/pages/8674541574/Automasjon+story-sentrisk+kjerneflyt+i+Saga" target="_blank" rel="noopener">Automasjon av story-sentrisk kjerneflyt i Saga</a></li>
+        <li><a href="https://tv2norge.atlassian.net/wiki/spaces/P/pages/8509718536/Valget+mellom+Tasks+og+Planning+items+i+Saga" target="_blank" rel="noopener">Valget mellom Tasks og Planning Items i Saga</a></li>
+        <li><a href="https://tv2norge.atlassian.net/wiki/spaces/Newsroom/pages/8611627134/Kom+i+gang+med+arbeidsdagen+-+story-centric" target="_blank" rel="noopener">Kom i gang med arbeidsdagen, story-sentrisk</a></li>
+        <li><a href="https://tv2norge.atlassian.net/wiki/spaces/Newsroom/pages/8622932019/Opprettelse+av+space+views+og+story+for+rettigheter" target="_blank" rel="noopener">Opprettelse av space, views og story for rettigheter</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Steps, nav and scroll ---------- */
+const sections = Array.from(document.querySelectorAll('.step'));
+const navBtns = Array.from(document.querySelectorAll('.nav button'));
+const nav = document.getElementById('nav');
+const scroller = document.getElementById('scroller');
+let cur = -1, stepT = 0, activePanel = null;
+let space = 'team';
+const stepListeners = [];
+
+function setStep(s){
+  if(s === cur) return;
+  cur = s; stepT = 0;
+  const sec = sections.find(x => +x.dataset.step === s); activePanel = sec ? sec.querySelector('.panel') : null;
+  sections.forEach(sec => sec.classList.toggle('is-active', +sec.dataset.step === s));
+  navBtns.forEach(b => b.classList.toggle('on', +b.dataset.go === s));
+  stepListeners.forEach(fn => fn(s));
+}
+function detect(){
+  const mid = window.innerHeight * 0.55;
+  let best = 0, bd = Infinity;
+  sections.forEach(sec => {
+    const r = sec.getBoundingClientRect();
+    const d = Math.abs(r.top + r.height / 2 - mid);
+    if(d < bd){ bd = d; best = +sec.dataset.step; }
+  });
+  setStep(best);
+  const sr = scroller.getBoundingClientRect();
+  nav.classList.toggle('show', sr.top < window.innerHeight * 0.4 && sr.bottom > window.innerHeight * 0.6 && cur > 0);
+}
+window.addEventListener('scroll', detect, {passive:true});
+window.addEventListener('resize', detect);
+navBtns.forEach(b => b.addEventListener('click', () => {
+  document.getElementById('s' + b.dataset.go).scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'center'});
+}));
+detect();
+
+document.querySelectorAll('.more-btn').forEach(b => b.addEventListener('click', () => {
+  const p = b.closest('.panel'); const ex = p.classList.toggle('expanded');
+  b.textContent = ex ? 'Vis mindre' : 'Les mer'; b.setAttribute('aria-expanded', ex ? 'true' : 'false');
+}));
+
+/* Space switch */
+const spaceDescs = {
+  team: 'Team-space: alt Nyheter Bergen har på gang, sortert etter prioritet.',
+  topic: 'Sakskompleks-space: alt om ekstremvær, på tvers av team.',
+  sport: 'Sports- og rettighets-space: kamper, sesonger og rettighetsstyrt dekning.'
+};
+const spaceNames = {team:'Nyheter Bergen', topic:'Ekstremvær', sport:'Eliteserien'};
+let onSpaceChange = null;
+document.querySelectorAll('.space-switch button').forEach(b => b.addEventListener('click', () => {
+  space = b.dataset.space;
+  document.querySelectorAll('.space-switch button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  document.getElementById('spaceDesc').textContent = spaceDescs[space];
+  const sn = document.getElementById('spaceName'); if(sn) sn.textContent = spaceNames[space];
+  if(typeof onSpaceChange === 'function') onSpaceChange();
+}));
+
+/* ---------- 3D ---------- */
+if(typeof THREE === 'undefined'){ document.getElementById('fallback').style.display = 'flex'; return; }
+const canvas = document.getElementById('scene');
+const stage = canvas.parentElement;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); }
+catch(err){ document.getElementById('fallback').style.display = 'flex'; return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x100118, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x100118, 26, 70);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+
+const C = {p900:0x100118,p800:0x190036,p700:0x310268,p600:0x4D04B1,sig:0x6704FF,l300:0xB7B1FF,l100:0xECEBFF,red:0xDC0E2A,blue:0x212DFF,dblue:0x00008E,white:0xffffff};
+const FT = "'TV 2 Text', Arial, sans-serif", FD = "'TV 2 Display', Arial, sans-serif";
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+const TAU = Math.PI * 2;
+
+scene.add(new THREE.AmbientLight(C.l300, 0.55));
+const dl = new THREE.DirectionalLight(0xffffff, 0.85); dl.position.set(6,10,8); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(C.l300, 0.35); dl2.position.set(-8,-2,-6); scene.add(dl2);
+
+function mStd(color, o){ const m = new THREE.MeshStandardMaterial(Object.assign({color, roughness:.5, metalness:.05, transparent:true}, o||{})); m.userData.base = 1; return m; }
+function mBasic(color, base, o){ const m = new THREE.MeshBasicMaterial(Object.assign({color, transparent:true}, o||{})); m.userData.base = base == null ? 1 : base; return m; }
+function mLine(color, base){ const m = new THREE.LineBasicMaterial({color, transparent:true}); m.userData.base = base == null ? 1 : base; return m; }
+function seg(mat){ const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,.01)]), mat); l.frustumCulled = false; return l; }
+function setSeg(l, a, b){ const p = l.geometry.attributes.position; p.setXYZ(0,a.x,a.y,a.z); p.setXYZ(1,b.x,b.y,b.z); p.needsUpdate = true; }
+function rrShape(w,h,r){
+  const s = new THREE.Shape(), x = -w/2, y = -h/2;
+  s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r); s.lineTo(x+w,y+h-r);
+  s.quadraticCurveTo(x+w,y+h,x+w-r,y+h); s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r);
+  s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y); return s;
+}
+function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function wrap(g, text, x, y, maxW, lh){
+  const words = text.split(' '); let line = '', yy = y;
+  for(const w of words){ const t = line ? line + ' ' + w : w; if(g.measureText(t).width > maxW && line){ g.fillText(line, x, yy); line = w; yy += lh; } else line = t; }
+  g.fillText(line, x, yy);
+}
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const E = {};
+const pickables = [];
+function addEnt(key, obj){
+  const mats = [];
+  obj.traverse(o => { if(o.material){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if(m.userData.base == null) m.userData.base = 1; if(!mats.includes(m)) mats.push(m); }); } });
+  const e = {key, obj, mats, op:0, tOp:0, pos:obj.position.clone(), tPos:obj.position.clone(), rotY:obj.rotation.y, tRotY:obj.rotation.y, sc:obj.scale.x, tSc:obj.scale.x};
+  obj.visible = false; scene.add(obj); E[key] = e; return e;
+}
+function stepEnt(e, k){
+  e.op += (e.tOp - e.op) * k; if(Math.abs(e.tOp - e.op) < .002) e.op = e.tOp;
+  e.pos.lerp(e.tPos, k); e.rotY += (e.tRotY - e.rotY) * k; e.sc += (e.tSc - e.sc) * k;
+  const o = e.obj; o.position.copy(e.pos); o.rotation.y = e.rotY; o.scale.setScalar(Math.max(.001, e.sc));
+  o.visible = e.op > .01;
+  for(const m of e.mats) m.opacity = m.userData.base * e.op;
+}
+
+/* Story */
+const storyG = new THREE.Group();
+const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.05, 1), mStd(C.sig, {emissive:C.p700, emissiveIntensity:.9, flatShading:true, roughness:.32}));
+const shell = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.65, 1)), mLine(C.l300, .32));
+const plight = new THREE.PointLight(C.sig, 1.6, 16); 
+storyG.add(core, shell, plight);
+storyG.userData = {info:'story'};
+addEnt('story', storyG); storyG.userData.ent = E.story; pickables.push(core);
+
+/* Content dots inside the story */
+const dotsG = new THREE.Group();
+const DOTS = ['Research','Notater','Utkast','Metadata','Medier','Koblinger'];
+const dotMeshes = DOTS.map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(.085, 16, 12), mBasic(C.l100)); dotsG.add(m); return m; });
+addEnt('dots', dotsG);
+
+/* Team: Nyheter Bergen, en plattform med flere stories */
+const platShape = rrShape(13, 3, .45);
+const platG = new THREE.Group();
+const plat = new THREE.Mesh(new THREE.ExtrudeGeometry(platShape, {depth:.16, bevelEnabled:false}), mStd(C.p700, {emissive:C.p800, roughness:.6}));
+plat.rotation.x = -Math.PI / 2;
+const platEdge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(platShape.getPoints(8)), mLine(C.l300, .7));
+platEdge.rotation.x = -Math.PI / 2; platEdge.position.y = .165;
+platG.add(plat, platEdge);
+const members = [];
+for(let i=0;i<7;i++){
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.16, 20, 14), mStd(C.l300, {emissive:C.sig, emissiveIntensity:0}));
+  m.position.set(-4.8 + i * 1.6, .34, -1.05); platG.add(m); members.push(m);
+}
+platG.position.set(0, -1.1, 0);
+platG.userData = {info:'team'};
+addEnt('team', platG); platG.userData.ent = E.team; pickables.push(plat, ...members);
+
+/* Andre stories: brukes i team- og topic-stegene */
+const STORM_ROW = V(-4.8, 0, 0), STORM_TOPIC = V(-3.9, 1.15, 0);
+const NODES = [
+  {id:'bybane', name:'Bybane til Åsane', team:'Nyheter Bergen', topic:'Bybanen', prio:2, row:V(-1.6,0,0), cl:V(3.9,1.15,0)},
+  {id:'rett', name:'Rettssak i tingretten', team:'Nyheter Bergen', topic:'Rettssaker', prio:3, row:V(1.6,0,0)},
+  {id:'sykehus', name:'Nytt bygg på Haukeland', team:'Nyheter Bergen', topic:'Helse', prio:4, row:V(4.8,0,0)},
+  {id:'ras', name:'Ras på E16', team:'Nyheter Vestland', topic:'Ekstremvær', other:true, cl:V(-5.5,-.25,0)},
+  {id:'flomgd', name:'Flom i Gudbrandsdalen', team:'Nyheter Østlandet', topic:'Ekstremvær', other:true, cl:V(-2.3,-.9,0)},
+  {id:'bystyret', name:'Bybanen i bystyret', team:'Politikk', topic:'Bybanen', other:true, cl:V(2.3,-.25,0)},
+  {id:'bolig', name:'Bybanen og boligprisene', team:'Økonomi', topic:'Bybanen', other:true, cl:V(5.5,-.9,0)}
+];
+NODES.forEach(n => {
+  const g = new THREE.Group();
+  n.mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(.5, 1), n.other
+    ? mStd(C.l300, {emissive:C.p700, emissiveIntensity:.5, flatShading:true})
+    : mStd(C.p600, {emissive:C.p700, emissiveIntensity:.8, flatShading:true}));
+  g.add(n.mesh); g.position.copy(n.row || n.cl); g.scale.setScalar(.2);
+  g.userData = {info:'node', node:n};
+  n.ent = addEnt('node_' + n.id, g); g.userData.ent = n.ent; n.ent.sc = n.ent.tSc = .2; pickables.push(n.mesh);
+});
+const TOPICS = [{name:'Ekstremvær', c:V(-3.9,.2,0)}, {name:'Bybanen', c:V(3.9,.2,0)}];
+const ringsG = new THREE.Group();
+const TOPIC_R = 2.65;
+TOPICS.forEach(tp => {
+  const pts = []; for(let i=0;i<=96;i++){ const a = i / 96 * TAU; pts.push(V(Math.cos(a) * TOPIC_R, Math.sin(a) * TOPIC_R, 0)); }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mLine(C.l300, .75)); l.position.copy(tp.c); ringsG.add(l);
+  const d = new THREE.Mesh(new THREE.CircleGeometry(TOPIC_R, 96), mBasic(C.p700, .4)); d.position.copy(tp.c).add(V(0,0,-.7)); ringsG.add(d);
+});
+addEnt('rings', ringsG);
+
+/* Instance cards */
+const ST = ['Ny','Under arbeid','Til godkjenning','Klar','Publisert'];
+const CARDS = [
+  {id:'lin', type:'Lineær', title:'Innslag i 21-nyhetene', color:'#DC0E2A', base:'Klar'},
+  {id:'brk', type:'Breaking', title:'Breaking-melding', color:'#FFFF2B', base:'Publisert'},
+  {id:'art', type:'Artikkel', title:'Artikkel på tv2.no', color:'#FFFFFF', base:'Til godkjenning'},
+  {id:'play', type:'TV 2 Play', title:'Klipp til TV 2 Play', color:'#6704FF', base:'Under arbeid'},
+  {id:'vid', type:'Video', title:'Video til tv2.no', color:'#B7B1FF', base:'Ny'}
+];
+const HALO = [-64,-32,0,32,64].map(d => d * Math.PI / 180);
+function drawCard(c){
+  const g = c.ctx; g.clearRect(0,0,512,320);
+  rr(g,0,0,512,320,28); g.fillStyle = '#190036'; g.fill();
+  g.save(); g.clip(); g.fillStyle = c.color; g.fillRect(0,0,512,16); g.restore();
+  g.fillStyle = '#B7B1FF'; g.font = '600 28px ' + FT; g.fillText(c.type, 32, 70);
+  g.fillStyle = '#FFFFFF'; g.font = '600 44px ' + FD; wrap(g, c.title, 32, 128, 448, 50);
+  const label = 'Status: ' + c.status; g.font = '600 26px ' + FT;
+  const w = g.measureText(label).width + 40; const pub = c.status === 'Publisert';
+  rr(g,32,240,w,50,25); g.fillStyle = pub ? '#6704FF' : '#ECEBFF'; g.fill();
+  g.fillStyle = pub ? '#FFFFFF' : '#100118'; g.fillText(label, 52, 274);
+  c.tex.needsUpdate = true;
+}
+function setStatus(c, s){ if(c.status !== s){ c.status = s; drawCard(c); } }
+const cardBodyGeo = new THREE.ExtrudeGeometry(rrShape(1.5, .95, .09), {depth:.05, bevelEnabled:false}); cardBodyGeo.translate(0,0,-.05);
+CARDS.forEach((c, i) => {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(cardBodyGeo, mStd(C.p700, {emissive:C.p800}));
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320;
+  c.ctx = cv.getContext('2d'); c.tex = new THREE.CanvasTexture(cv); c.tex.anisotropy = maxAniso;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.46, .91), mBasic(0xffffff, 1, {map:c.tex}));
+  face.position.z = .006; g.add(body, face);
+  c.status = c.base; drawCard(c);
+  c.angle = HALO[i];
+  g.userData = {info:'card', card:c};
+  c.ent = addEnt('card_' + c.id, g); g.userData.ent = c.ent; pickables.push(body, face);
+  c.ent.tSc = c.ent.sc = .05; g.scale.setScalar(.05);
+});
+const cardLinesG = new THREE.Group();
+const cardLineMat = mLine(C.l300, .45);
+CARDS.forEach(c => { c.line = seg(cardLineMat); cardLinesG.add(c.line); });
+addEnt('cardLines', cardLinesG);
+
+/* Status track */
+const TRACK_X = [-6,-3,0,3,6];
+const trackG = new THREE.Group();
+const bar = new THREE.Mesh(new THREE.BoxGeometry(14, .035, .035), mBasic(C.l300, .5)); trackG.add(bar);
+const gates = TRACK_X.map(x => { const t = new THREE.Mesh(new THREE.TorusGeometry(.92, .035, 8, 72), mBasic(C.l300, .8)); t.position.x = x; trackG.add(t); return t; });
+trackG.position.set(0, -6, 2.6);
+addEnt('track', trackG);
+
+/* Rundown */
+const rundownG = new THREE.Group();
+const back = new THREE.Mesh(new THREE.BoxGeometry(3.6, 6.4, .1), mStd(C.p800, {emissive:C.p900, roughness:.7}));
+back.position.z = -.06;
+const backEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.6, 6.4, .1)), mLine(C.l300, .5)); backEdges.position.z = -.06;
+const divider = new THREE.Mesh(new THREE.BoxGeometry(3.2, .025, .02), mBasic(C.l300, .7)); divider.position.set(0, .38, 0);
+rundownG.add(back, backEdges, divider);
+const SLABS = [
+  {t:'Flom i Odda', d:'1:45', c:'#DC0E2A', zone:'ready', y:1.45},
+  {t:'Strømbrudd i Sogn', d:'0:40', c:'#DC0E2A', zone:'ready', y:.85},
+  {t:'Oppkjøring Brann–RBK', d:'1:30', c:'#212DFF', zone:'prep'},
+  {t:'Været', d:'2:00', c:'#B7B1FF', zone:'prep'},
+  {t:'Studiogjest fra MET', d:'3:00', c:'#6704FF', zone:'prep'},
+  {t:'Kort nytt', d:'1:00', c:'#DC0E2A', zone:'prep'}
+];
+const PREP_Y = [-.4, -1.0, -1.6, -2.2];
+let prepOrder = [2,3,4,5];
+const slabGeo = new THREE.BoxGeometry(3.1, .5, .06);
+SLABS.forEach(s => {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 84; const g = cv.getContext('2d');
+  rr(g,0,0,512,84,12); g.fillStyle = '#310268'; g.fill();
+  g.save(); g.clip(); g.fillStyle = s.c; g.fillRect(0,0,12,84); g.restore();
+  g.fillStyle = '#B7B1FF'; g.font = '500 28px ' + FT; const w = g.measureText(s.d).width; g.fillText(s.d, 512 - 24 - w, 53);
+  let fs = 30; do { g.font = '600 ' + fs + 'px ' + FT; } while(g.measureText(s.t).width > 512 - 30 - 24 - w - 24 && --fs > 18);
+  g.fillStyle = '#FFFFFF'; g.fillText(s.t, 30, 53);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = maxAniso;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.1, .51), mBasic(0xffffff, 1, {map:tex}));
+  s.mesh = m; m.position.set(0, s.y || 0, .02); rundownG.add(m); pickables.push(m);
+});
+SLABS.forEach((s, i) => { if(s.zone === 'prep'){ s.y = PREP_Y[prepOrder.indexOf(i)]; s.mesh.position.y = s.y; } });
+rundownG.position.set(13, .4, -.6); rundownG.rotation.y = -.45;
+rundownG.userData = {info:'rundown'};
+addEnt('rundown', rundownG); rundownG.userData.ent = E.rundown; pickables.push(back);
+
+/* Timeline with Planning Items */
+const HX = h => -5.5 + (h - 12) * 1.375;
+const timelineG = new THREE.Group();
+timelineG.add(new THREE.Mesh(new THREE.BoxGeometry(11, .05, .05), mBasic(C.l300, .7)));
+for(let h=12; h<=20; h++){ const t = new THREE.Mesh(new THREE.BoxGeometry(.025, h % 2 ? .12 : .22, .025), mBasic(C.l300, .7)); t.position.x = HX(h); timelineG.add(t); }
+const PIS = [
+  {label:'Intervju med NVE', time:'kl. 14.00, 30 min', start:14, dur:.5},
+  {label:'Droneopptak over Odda', time:'kl. 16.00, 1 time', start:16, dur:1},
+  {label:'Live fra Bryggen', time:'kl. 18.30, 15 min', start:18.5, dur:.25}
+];
+const blockMat = mStd(C.sig, {emissive:C.p600, emissiveIntensity:.7, roughness:.35});
+PIS.forEach(p => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1, .4, .32), blockMat);
+  b.position.y = .34; b.userData = {info:'pi', pi:p}; timelineG.add(b); p.mesh = b; pickables.push(b);
+});
+const nowMarker = new THREE.Mesh(new THREE.BoxGeometry(.03, 1.0, .03), mBasic(C.white, .9)); nowMarker.position.y = .3; timelineG.add(nowMarker);
+timelineG.position.set(0, -5.4, 3.4);
+addEnt('timeline', timelineG); PIS.forEach(p => p.mesh.userData.ent = E.timeline);
+const piLinesG = new THREE.Group(); const piLineMat = mLine(C.l300, .4);
+PIS.forEach(p => { p.line = seg(piLineMat); piLinesG.add(p.line); });
+addEnt('piLines', piLinesG);
+let growPI = 0;
+
+/* Tasks */
+const TASKS = [
+  {label:'Faktasjekk vindmålingene', who:'reporter', parent:'storyen'},
+  {label:'Klarer seervideoen fra Odda', who:'desken', parent:'instansen «Innslag i 21-nyhetene»'},
+  {label:'Send spørsmål til NVE', who:'reporter', parent:'Planning Item «Intervju med NVE», og skal være gjort før intervjuet starter'},
+  {label:'Sjekk navnesupere før sending', who:'desken', parent:'rundownen for 21-nyhetene'}
+];
+const taskBox = new THREE.BoxGeometry(.36, .36, .36);
+const colDone = new THREE.Color(C.sig), colTodo = new THREE.Color(C.p700), emDone = new THREE.Color(C.p600), emTodo = new THREE.Color(0x000000);
+const taskLinesG = new THREE.Group(); const taskLineMat = mLine(C.l300, .55);
+TASKS.forEach((tk, i) => {
+  const g = new THREE.Group();
+  tk.mat = mStd(C.p700, {roughness:.4});
+  const m = new THREE.Mesh(taskBox, tk.mat);
+  const ed = new THREE.LineSegments(new THREE.EdgesGeometry(taskBox), mLine(C.l300, .9));
+  g.add(m, ed); g.userData = {info:'task', task:tk};
+  tk.ent = addEnt('task' + i, g); g.userData.ent = tk.ent; pickables.push(m);
+  tk.ent.tSc = tk.ent.sc = .1; tk.done = false;
+  tk.line = seg(taskLineMat); taskLinesG.add(tk.line);
+  tk.anchor = V(0,0,0);
+});
+addEnt('taskLines', taskLinesG);
+
+/* Space: kanban-tavle */
+const BW = 16.6, BH = 10.2;
+const boardG = new THREE.Group();
+const boardBack = new THREE.Mesh(new THREE.ExtrudeGeometry(rrShape(BW, BH, .5), {depth:.1, bevelEnabled:false}), mStd(C.p800, {emissive:C.p900, roughness:.7}));
+boardBack.position.z = -.14;
+const boardEdge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(rrShape(BW, BH, .5).getPoints(8)), mLine(C.l300, .6));
+boardEdge.position.z = -.03;
+boardG.add(boardBack, boardEdge);
+const COL_X = [-6.15, -2.05, 2.05, 6.15];
+const COL_NAMES = ['Stories', 'Instanser', 'Planning Items', 'Tasks'];
+COL_X.forEach(x => { const m = new THREE.Mesh(new THREE.ShapeGeometry(rrShape(3.8, 7.8, .25)), mBasic(C.p700, .6)); m.position.set(x, -.6, -.02); boardG.add(m); });
+const BOARD_Y = .3;
+boardG.position.set(0, BOARD_Y, 0);
+addEnt('board', boardG);
+const SPACES = {
+  team: [
+    [['Storm på Vestlandet','Prioritet 1','#6704FF'],['Bybane til Åsane','Prioritet 2','#6704FF'],['Rettssak i tingretten','Prioritet 3','#6704FF'],['Nytt bygg på Haukeland','Prioritet 4','#6704FF']],
+    [['Innslag i 21-nyhetene','Status: Klar','#DC0E2A'],['Artikkel på tv2.no','Status: Til godkjenning','#FFFFFF'],['Video: Bybane til Åsane','Status: Under arbeid','#B7B1FF'],['Artikkel om rettssaken','Status: Ny','#FFFFFF']],
+    [['Domsavsigelse i tingretten','kl. 12.00, 30 min','#B7B1FF'],['Intervju med NVE','kl. 14.00, 30 min','#B7B1FF'],['Droneopptak over Odda','kl. 16.00, 1 time','#B7B1FF'],['Live fra Bryggen','kl. 18.30, 15 min','#B7B1FF']],
+    [['Faktasjekk vindmålingene','Storm på Vestlandet','#ECEBFF'],['Klarer seervideoen fra Odda','Storm på Vestlandet','#ECEBFF'],['Bestill rettstegner','Rettssak i tingretten','#ECEBFF'],['Sjekk tall fra Bybanen AS','Bybane til Åsane','#ECEBFF']]
+  ],
+  topic: [
+    [['Storm på Vestlandet','Team: Nyheter Bergen','#6704FF'],['Ras på E16','Team: Nyheter Vestland','#6704FF'],['Flom i Gudbrandsdalen','Team: Nyheter Østlandet','#6704FF']],
+    [['Breaking-melding','Status: Publisert','#FFFF2B'],['Innslag i 21-nyhetene','Status: Klar','#DC0E2A'],['Video fra raset','Status: Under arbeid','#B7B1FF']],
+    [['Droneopptak over Odda','kl. 16.00, 1 time','#B7B1FF'],['Live fra Bryggen','kl. 18.30, 15 min','#B7B1FF'],['Live fra E16','kl. 19.00, 10 min','#B7B1FF']],
+    [['Faktasjekk vindmålingene','Storm på Vestlandet','#ECEBFF'],['Sjekk stengte veier','Ras på E16','#ECEBFF'],['Oppdater farevarselkart','Flom i Gudbrandsdalen','#ECEBFF']]
+  ],
+  sport: [
+    [['Brann–Rosenborg','Topic: Eliteserien','#212DFF'],['Overgangsvinduet','Topic: Eliteserien','#212DFF']],
+    [['Kampreferat på tv2.no','Status: Ny','#212DFF'],['Høydepunkter til TV 2 Play','Status: Under arbeid','#212DFF'],['Oppkjøring i 21-nyhetene','Status: Klar','#212DFF']],
+    [['Kampstart på Brann stadion','kl. 19.00, 2 timer','#B7B1FF'],['Intervju i mixsonen','kl. 21.15, 30 min','#B7B1FF']],
+    [['Sjekk klipperettigheter','Brann–Rosenborg','#ECEBFF'],['Bekreft kommentator','Brann–Rosenborg','#ECEBFF']]
+  ]
+};
+const SLOT_Y = [2.55, 1.4, .25, -.9];
+const cardPlane = new THREE.PlaneGeometry(3.5, .95);
+const spaceSets = {};
+Object.keys(SPACES).forEach(key => {
+  const g = new THREE.Group();
+  SPACES[key].forEach((col, ci) => col.forEach((item, ri) => {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 139; const x = cv.getContext('2d');
+    rr(x,0,0,512,139,16); x.fillStyle = '#310268'; x.fill();
+    x.save(); x.clip(); x.fillStyle = item[2]; x.fillRect(0,0,12,139); x.restore();
+    let fs = 34; do { x.font = '600 ' + fs + 'px ' + FT; } while(x.measureText(item[0]).width > 456 && --fs > 18);
+    x.fillStyle = '#FFFFFF'; x.fillText(item[0], 32, 60);
+    fs = 27; do { x.font = '500 ' + fs + 'px ' + FT; } while(x.measureText(item[1]).width > 456 && --fs > 16);
+    x.fillStyle = '#B7B1FF'; x.fillText(item[1], 32, 104);
+    const tex = new THREE.CanvasTexture(cv); tex.anisotropy = maxAniso;
+    const m = new THREE.Mesh(cardPlane, mBasic(0xffffff, 1, {map:tex}));
+    m.position.set(COL_X[ci], SLOT_Y[ri], .03); g.add(m);
+  }));
+  g.position.set(0, BOARD_Y - .5, 0);
+  spaceSets[key] = addEnt('space_' + key, g);
+});
+
+/* ---------- Opacity table per step (0..10) ---------- */
+const sp = (team, topic, sport) => ({team, topic, sport});
+const OP = {
+  //          0  1  2  3   4   5   6  7  8  9  10
+  story:      [1,1,1,.5,.7,.7,.7, 1, 1, 0, 1],
+  dots:       [0,1,0,0,0,0,0,0,0,0,0],
+  cards:      [0,0,1,1,.45,.4,.55,0,0,0,1],
+  cardLines:  [0,0,1,0,.5,.3,.4,0,0,0,1],
+  track:      [0,0,0,1,0,0,0,0,0,0,0],
+  rundown:    [0,0,0,0,1,.35,.6,0,0,0,1],
+  timeline:   [0,0,0,0,0,1,.6,0,0,0,1],
+  piLines:    [0,0,0,0,0,1,.5,0,0,0,1],
+  tasks:      [0,0,0,0,0,0,1,0,0,0,1],
+  taskLines:  [0,0,0,0,0,0,1,0,0,0,.8],
+  team:       [0,0,0,0,0,0,0,1,0,0,0],
+  rings:      [0,0,0,0,0,0,0,0,1,0,0],
+  board:      [0,0,0,0,0,0,0,0,0,1,0]
+};
+function op(key){ const v = OP[key][Math.max(0,cur)]; return typeof v === 'object' ? v[space] : v; }
+
+const tmpA = V(0,0,0), tmpB = V(0,0,0);
+function rundownLocal(x,y,z,out){ E.rundown.obj.updateMatrixWorld(); out.set(x,y,z); return E.rundown.obj.localToWorld(out); }
+
+function targets(){
+  const s = Math.max(0, cur);
+  const zoomOut = s >= 7 && s <= 9;
+  E.story.tOp = op('story');
+  if(s === 7){ E.story.tPos.copy(STORM_ROW); E.story.tSc = .5; }
+  else if(s >= 8 && s <= 9){ E.story.tPos.copy(STORM_TOPIC); E.story.tSc = .45; }
+  else { E.story.tPos.set(0,0,0); E.story.tSc = 1; }
+  E.dots.tOp = op('dots');
+  E.team.tOp = op('team'); E.team.tPos.set(0, s === 7 ? -1.1 : -2.2, 0);
+  E.rings.tOp = op('rings'); E.rings.tSc = s === 8 ? 1 : .94;
+  E.board.tOp = op('board'); E.board.tSc = s === 9 ? 1 : .94;
+  Object.keys(spaceSets).forEach(key => { const e = spaceSets[key], on = s === 9 && space === key; e.tOp = on ? 1 : 0; e.tPos.set(0, on ? BOARD_Y : BOARD_Y - .5, 0); });
+  NODES.forEach(n => {
+    const e = n.ent;
+    if(s < 7){ e.tPos.copy(n.row || n.cl); e.tSc = .2; e.tOp = 0; }
+    else if(s === 7){ e.tPos.copy(n.row || n.cl); e.tSc = n.other ? .2 : 1; e.tOp = n.other ? 0 : 1; }
+    else if(s === 8){ if(n.cl){ e.tPos.copy(n.cl); e.tSc = 1; e.tOp = 1; } else { e.tPos.copy(n.row).add(tmpA.set(0, -1.2, 0)); e.tSc = .2; e.tOp = 0; } }
+    else { e.tPos.copy(n.cl || n.row); e.tSc = .6; e.tOp = 0; }
+  });
+  E.cardLines.tOp = op('cardLines');
+  E.track.tOp = op('track'); E.track.tPos.set(0, s === 3 ? -3.4 : -6, 2.6);
+  E.rundown.tOp = op('rundown'); E.rundown.tPos.set(s < 4 ? 13 : 8.3, .4, -.6);
+  E.timeline.tOp = op('timeline'); E.timeline.tPos.set(0, s < 5 ? -5.4 : -3.4, 3.4);
+  E.piLines.tOp = op('piLines');
+  E.taskLines.tOp = op('taskLines');
+
+  const cardOp = op('cards');
+  CARDS.forEach(c => {
+    const e = c.ent;
+    if(s < 2){ e.tPos.set(0, .3, 0); e.tSc = .05; e.tRotY = 0; e.tOp = 0; }
+    else if(zoomOut){ e.tPos.copy(E.story.pos); e.tSc = .05; e.tOp = 0; }
+    else if(s === 3){ const i = ST.indexOf(c.status); const mover = c.id === 'art'; e.tPos.set(TRACK_X[i], mover ? -2.0 : -3.4, mover ? 3.0 : 2.62); e.tSc = .85; e.tRotY = 0; e.tOp = 1; }
+    else if(s >= 4 && c.id === 'lin'){ rundownLocal(0, 2.36, .1, e.tPos); e.tRotY = E.rundown.rotY; e.tSc = .9; e.tOp = s === 4 ? 1 : Math.max(cardOp, .55); }
+    else {
+      // Glidende bue foran storyen: kortene glir sakte mot høyre, tones ut ytterst og kommer inn igjen fra venstre
+      const i = CARDS.indexOf(c), SPAN = 160, GAP = SPAN / CARDS.length;
+      const u = ((i * GAP + (reduce ? GAP / 2 : t * 8)) % SPAN + SPAN) % SPAN;
+      const deg = u - SPAN / 2, a = deg * Math.PI / 180;
+      const fade = Math.max(0, Math.min(1, (SPAN / 2 - Math.abs(deg)) / 16));
+      e.tPos.set(Math.sin(a) * 3.9, 2.7 + (reduce ? 0 : .12 * Math.sin(t * 1.3 + i * 1.7)), Math.cos(a) * 3.9);
+      e.tRotY = a * .55;
+      if(c.lastU != null && u < c.lastU - SPAN / 2){ e.pos.copy(e.tPos); e.rotY = e.tRotY; e.op = 0; }
+      c.lastU = u;
+      e.tSc = 1; e.tOp = cardOp * fade;
+    }
+  });
+
+  const tOp = op('tasks');
+  TASKS.forEach((tk, i) => {
+    const e = tk.ent;
+    if(i === 0){ tk.anchor.copy(E.story.pos).add(tmpA.set(-.8, .5, .7)); e.tPos.set(-2.5, 1.0, 2.0); }
+    if(i === 1){ tk.anchor.copy(CARDS[0].ent.pos); e.tPos.copy(tk.anchor).add(tmpA.set(-1.3, .35, .5)); }
+    if(i === 2){ PIS[0].mesh.getWorldPosition(tk.anchor); e.tPos.copy(tk.anchor).add(tmpA.set(-.9, 1.1, .3)); }
+    if(i === 3){ rundownLocal(-1.6, -3.2, 0, tk.anchor); e.tPos.copy(tk.anchor).add(tmpA.set(-.7, -.5, .5)); }
+    if(zoomOut) e.tPos.copy(E.story.pos);
+    e.tOp = tOp; e.tSc = s < 6 || zoomOut ? .1 : 1;
+  });
+}
+
+/* ---------- Labels ---------- */
+const labelLayer = document.getElementById('labels');
+const LABELS = [];
+function label(html, pos, when, opts){
+  const el = document.createElement('div'); el.className = 'lbl ' + ((opts && opts.cls) || ''); el.innerHTML = html;
+  labelLayer.appendChild(el);
+  const L = {el, pos, when, ent:opts && opts.ent, align:(opts && opts.align) || 'above', shown:false, cls:opts && opts.dyn};
+  LABELS.push(L); return L;
+}
+const wp = (o, off) => () => o.getWorldPosition(tmpB).add(off || V(0,0,0));
+label('<b>Story</b>Storm på Vestlandet', () => tmpB.copy(E.story.pos).add(V(0, 2.05, 0)), s => s === 1, {ent:E.story});
+label('<b>Story</b>Storm på Vestlandet', () => tmpB.copy(E.story.pos).add(V(0, -1.75, 0)), s => s === 10, {ent:E.story, align:'below'});
+label('Storm på Vestlandet<small>Prioritet 1</small>', () => tmpB.copy(E.story.pos).add(V(0, .95, 0)), s => s === 7, {ent:E.story, cls:'two active'});
+label('Storm på Vestlandet<small>Team: Nyheter Bergen</small>', () => tmpB.copy(E.story.pos).add(V(0, .9, 0)), s => s === 8, {ent:E.story, cls:'two active'});
+dotMeshes.forEach((m, i) => label(DOTS[i], wp(m, V(0,.2,0)), s => s === 1));
+label('<b>Team</b>Nyheter Bergen<small>Synlig for avdelingen, ledere og utgavesjef</small>', () => tmpB.copy(E.team.pos).add(V(0, 0, 1.6)), s => s === 7, {ent:E.team, cls:'two', align:'below'});
+NODES.forEach(n => {
+  if(n.row){ const up = (n.prio - 1) % 2 === 0;
+    label(n.name + '<small>Prioritet ' + n.prio + '</small>', () => tmpB.copy(n.ent.pos).add(V(0, up ? .72 : -.62, 0)), s => s === 7, {ent:n.ent, cls:'two', align: up ? 'above' : 'below'}); }
+  if(!n.cl) return;
+  const top = n.cl.y > 0;
+  label(n.name + '<small>Team: ' + n.team + '</small>', () => tmpB.copy(n.ent.pos).add(V(0, top ? .72 : -.62, 0)), s => s === 8, {ent:n.ent, cls:'two', align: top ? 'above' : 'below'});
+});
+TOPICS.forEach(tp => label('<b>Topic</b>' + tp.name, () => tmpB.copy(tp.c).add(V(0, TOPIC_R + .15, 0)), s => s === 8, {ent:E.rings, cls:'zone'}));
+const gateLabels = ST.map((n, i) => label(n, () => tmpB.set(TRACK_X[i], E.track.pos.y - 1.05, 2.6), s => s === 3, {ent:E.track, align:'below'}));
+label('<b>Rundown</b>21-nyhetene<small>én av mange kjøreplaner</small>', () => rundownLocal(0, 3.62, 0, tmpB), s => s === 4 || s === 10, {ent:E.rundown, cls:'two'});
+label('Ready', () => rundownLocal(-1.25, 2.95, .1, tmpB), s => s === 4, {ent:E.rundown, cls:'zone'});
+label('Preparing', () => rundownLocal(-1.0, .2, .1, tmpB), s => s === 4, {ent:E.rundown, cls:'zone'});
+[12,14,16,18,20].forEach(h => label(h + '.00', () => tmpB.set(HX(h), E.timeline.pos.y - .25, 3.4), s => s === 5, {ent:E.timeline, cls:'tick', align:'below'}));
+PIS.forEach(p => label(p.label + '<small>' + p.time + '</small>', wp(p.mesh, V(0, .45, 0)), s => s === 5, {ent:E.timeline, cls:'two'}));
+const taskLabels = TASKS.map(tk => label(tk.label, () => tmpB.copy(tk.ent.pos).add(V(0, .42, 0)), s => s === 6, {ent:tk.ent, cls:'task two'}));
+label('<span><b>Space</b><span id="spaceName">Nyheter Bergen</span></span><span class="tabs"><span class="on">Kanban</span><span>Søk</span><span>Widgeter</span></span>',
+  () => tmpB.set(-BW/2 + .45, E.board.pos.y + BH/2 - .25, 0), s => s === 9, {ent:E.board, cls:'space', align:'leftbelow'});
+const colHeads = COL_X.map((x, i) => label(COL_NAMES[i], () => tmpB.set(x, E.board.pos.y + 3.45, 0), s => s === 9, {ent:E.board, cls:'colhead'}));
+function updateColHeads(){ colHeads.forEach((L, i) => { L.el.innerHTML = COL_NAMES[i] + ' <span class="n">' + SPACES[space][i].length + '</span>'; }); }
+updateColHeads(); onSpaceChange = updateColHeads;
+
+let W = 1, H = 1;
+const proj = V(0,0,0);
+function updateLabels(){
+  for(const L of LABELS){
+    let show = cur >= 0 && L.when(cur) && (!L.ent || L.ent.op > .3);
+    if(show){
+      proj.copy(L.pos()).project(camera);
+      if(proj.z > 1 || proj.z < -1) show = false;
+      else {
+        const x = (proj.x * .5 + .5) * W, y = (-proj.y * .5 + .5) * H;
+        const tr = L.align === 'below' ? 'translate(-50%,6px)' : L.align === 'left' ? 'translate(0,-100%)' : L.align === 'leftbelow' ? 'translate(0,0)' : 'translate(-50%,-100%)';
+        L.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) ' + tr;
+      }
+    }
+    if(show !== L.shown){ L.el.style.opacity = show ? 1 : 0; L.shown = show; }
+  }
+}
+
+/* ---------- Camera: auto-framing into the area not covered by text ---------- */
+// c = focus centre, e = half-extents [width, height, depth], el = elevation (deg), az = azimuth (rad)
+const FOCUS = [
+  {c:[0,0,0],        e:[1.9,1.9,1.7],   el:6,  az:0},
+  {c:[0,.15,0],      e:[2.3,2.4,1.7],   el:10, az:0},
+  {c:[0,1.1,.6],     e:[4.5,2.4,2.2],   el:14, az:0},
+  {c:[0,-3.1,2.7],   e:[7.0,1.95,.7],   el:8,  az:0},
+  {c:[7.4,.8,-.3],   e:[2.9,3.9,1.2],   el:6,  az:-.32},
+  {c:[0,-2.85,3.4],  e:[6.1,1.35,.6],   el:12, az:0},
+  {c:[1.8,.4,1.2],   e:[6.6,4.1,2.6],   el:10, az:0},
+  {c:[0,-.45,0],     e:[6.7,1.75,1.6],  el:16, az:0},
+  {c:[0,.35,0],      e:[7.0,3.1,.8],    el:5,  az:0},
+  {c:[0,BOARD_Y,0],  e:[8.6,5.3,.5],    el:3,  az:0},
+  {c:[2.2,.4,0],     e:[8.3,4.4,4.0],   el:10, az:0}
+];
+const UP = V(0,1,0);
+const camPos = V(0,.8,7.2), camLook = V(0,0,0), wantPos = V(0,0,0), wantLook = V(0,0,0), off = V(0,0,0);
+let yaw = 0, dragging = false, vx = 0, vy = 0, viewInit = false;
+const TAN_HALF = Math.tan(21 * Math.PI / 180);
+function freeRect(){
+  let x0 = 24, y0 = 16, x1 = W - 24, y1 = H - 16;
+  const p = activePanel;
+  if(p){
+    if(W >= 900){
+      const r = p.getBoundingClientRect(); x0 = Math.max(x0, r.right + 28);
+      if(W >= 1180 && cur > 0) x1 = W - 150;
+    } else {
+      y1 = Math.min(y1, H - 22 - p.offsetHeight - 14);
+    }
+  }
+  if(x1 - x0 < W * .32){ x0 = Math.max(24, x1 - W * .32); }
+  if(y1 - y0 < H * .3){ y1 = y0 + H * .3; }
+  return {x0, y0, x1, y1};
+}
+function updateCamera(k, dt){
+  const F = FOCUS[Math.max(0,cur)];
+  const fr = freeRect();
+  const fw = fr.x1 - fr.x0, fh = fr.y1 - fr.y0;
+  const fpx = (H / 2) / TAN_HALF;
+  const d = Math.max(F.e[0] * fpx / (.46 * fw), F.e[1] * fpx / (.46 * fh)) + F.e[2];
+  const tvx = W / 2 - (fr.x0 + fr.x1) / 2, tvy = H / 2 - (fr.y0 + fr.y1) / 2;
+  if(!viewInit){ vx = tvx; vy = tvy; viewInit = true; }
+  vx += (tvx - vx) * k; vy += (tvy - vy) * k;
+  camera.setViewOffset(W, H, vx, vy, W, H);
+
+  wantLook.set(F.c[0], F.c[1], F.c[2]);
+  const el = F.el * Math.PI / 180;
+  off.set(Math.sin(F.az) * Math.cos(el), Math.sin(el), Math.cos(F.az) * Math.cos(el)).multiplyScalar(Math.max(4, d));
+  if(cur === 10){ if(!dragging && !reduce) yaw += dt * .07; }
+  else if(!dragging){ yaw += (0 - yaw) * k * .6; }
+  off.applyAxisAngle(UP, yaw);
+  wantPos.copy(wantLook).add(off);
+  camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  const dist = camPos.distanceTo(camLook);
+  scene.fog.near = dist + 6; scene.fog.far = dist + 42;
+}
+stepListeners.push(s => {
+  if(s !== 10) yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  if(s !== 3) CARDS.forEach(c => setStatus(c, c.base));
+  if(s !== 6){ const allDone = s > 6; TASKS.forEach((tk, i) => tk.done = allDone && (i === 0 || i === 2)); updateTaskLabels(); }
+  closeInfo();
+});
+
+function resize(){
+  W = stage.clientWidth; H = stage.clientHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+
+/* ---------- Interaction ---------- */
+const info = document.getElementById('info'), infoTitle = document.getElementById('infoTitle'), infoText = document.getElementById('infoText');
+function closeInfo(){ info.classList.remove('open'); }
+document.getElementById('infoClose').addEventListener('click', closeInfo);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeInfo(); });
+function infoFor(ud){
+  switch(ud.info){
+    case 'story': return ['Story: Storm på Vestlandet', 'Den viktigste redaksjonelle beholderen. Her samles research, notater, utkast, metadata, medier, instanser, Planning Items og tasks for hele dekningen.'];
+    case 'team': return ['Team: Nyheter Bergen', 'Teamet eier «Storm på Vestlandet» og en miks av andre saker. Avdelingen, ledere og utgavesjef kan se hva som kommer fra teamet. Team styrer eierskap, tilgang, tildeling, varsler og filtrering.'];
+    case 'node': { const n = ud.node; return ['Story: ' + n.name, 'Eies av ' + n.team + ' og har topicet «' + n.topic + '». Team og topic er uavhengige: ett team kan jobbe med mange topics, og ett topic kan samle saker fra mange team.']; }
+    case 'card': { const c = ud.card; return ['Instans: ' + c.title, 'En konkret leveranse fra storyen, med eget manus, metadata og status. Status nå: ' + c.status + '.' + (c.id === 'lin' ? ' Instansen ligger i Ready-delen av rundownen for 21-nyhetene.' : '')]; }
+    case 'rundown': return ['Rundown: 21-nyhetene', 'Kjøreplanen samler instanser fra mange stories i den rekkefølgen de skal på lufta. En instans kan havne i alle kjøreplaner der den trengs. Ready er klart til sending. Preparing må fortsatt plasseres eller ferdigstilles.'];
+    case 'pi': { const p = ud.pi; return ['Planning Item: ' + p.label, 'Satt opp ' + p.time + '. Planning Items har tidspunkt og varighet, vises i planleggingsoversiktene og arver teamet fra storyen.']; }
+    case 'task': { const tk = ud.task; return ['Task: ' + tk.label, 'Noe som skal gjøres, uten egen tidsluke i planen. Ansvar: ' + tk.who + '. Denne henger på ' + tk.parent + '. ' + (tk.done ? 'Den er ferdig.' : 'Den er ikke ferdig ennå.')]; }
+  }
+  return null;
+}
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(cx, cy){
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(pickables, false);
+  for(const h of hits){
+    let o = h.object; while(o && !o.userData.info) o = o.parent;
+    if(!o) continue;
+    const e = o.userData.ent; if(e && (e.op < .3 || !o.visible)) continue;
+    return o.userData;
+  }
+  return null;
+}
+let downX = 0, downY = 0, lastX = 0, moved = 0, pid = null;
+canvas.addEventListener('pointerdown', e => { downX = lastX = e.clientX; downY = e.clientY; moved = 0; pid = e.pointerId; dragging = true; canvas.classList.add('dragging'); });
+canvas.addEventListener('pointermove', e => {
+  if(dragging && e.pointerId === pid){
+    const dx = e.clientX - lastX; lastX = e.clientX; moved += Math.abs(dx);
+    if(Math.abs(e.clientX - downX) > 6) yaw -= dx * .006;
+  } else if(e.pointerType === 'mouse'){
+    canvas.style.cursor = pick(e.clientX, e.clientY) ? 'pointer' : '';
+  }
+});
+function endDrag(e){
+  if(!dragging) return; dragging = false; canvas.classList.remove('dragging');
+  if(e && e.type === 'pointerup' && Math.abs(e.clientX - downX) < 6 && Math.abs(e.clientY - downY) < 6){
+    const ud = pick(e.clientX, e.clientY);
+    const d = ud && infoFor(ud);
+    if(d){ infoTitle.textContent = d[0]; infoText.textContent = d[1]; info.classList.add('open'); }
+    else closeInfo();
+  }
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', () => { dragging = false; canvas.classList.remove('dragging'); });
+canvas.addEventListener('pointerleave', () => { if(dragging){ dragging = false; canvas.classList.remove('dragging'); } });
+
+function updateTaskLabels(){ TASKS.forEach((tk, i) => { taskLabels[i].el.classList.toggle('done', tk.done); taskLabels[i].el.innerHTML = (tk.done ? 'Ferdig: ' : '') + tk.label + '<small>Ansvar: ' + tk.who + '</small>'; }); }
+updateTaskLabels();
+
+/* ---------- Loop ---------- */
+let last = performance.now(), t = 0, statusTick = -1, taskTick = -1, swapTick = -1;
+const storyTop = V(0,0,0), satW = V(0,0,0), blockW = V(0,0,0);
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; stepT += dt;
+  const k = reduce ? 1 : 1 - Math.exp(-dt * 4.2);
+  const s = Math.max(0, cur);
+
+  // Ambient motion
+  if(!reduce){ core.rotation.y += dt * .25; core.rotation.x += dt * .08; shell.rotation.y -= dt * .1; NODES.forEach((n, i) => { n.mesh.rotation.y += dt * (.3 + i * .05); }); }
+  dotMeshes.forEach((m, i) => { const a = (reduce ? 0 : t * .55) + i / DOTS.length * TAU; m.position.set(Math.sin(a) * 1.38, Math.sin(a * 1.3 + i) * .55, Math.cos(a) * 1.38); });
+  members.forEach((m, i) => { m.material.emissiveIntensity = s === 7 ? (reduce ? .6 : .35 + .35 * Math.sin(t * 3 - i * .9)) : 0; });
+
+  // Status loop for the article
+  if(s === 3){
+    const tick = reduce ? 2 : Math.floor(stepT / 1.5) % ST.length;
+    if(tick !== statusTick){ statusTick = tick; setStatus(CARDS[2], ST[tick]); }
+    const ai = ST.indexOf(CARDS[2].status);
+    gates.forEach((g, i) => g.material.color.setHex(i === ai ? C.sig : C.l300));
+    gateLabels.forEach((L, i) => L.el.classList.toggle('active', i === ai));
+  } else statusTick = -1;
+
+  // Rundown reordering
+  if(s === 4 && !reduce){
+    const tick = Math.floor(stepT / 2.4);
+    if(tick !== swapTick){ swapTick = tick; if(tick > 0){ const i = (tick - 1) % 3; const tmp = prepOrder[i]; prepOrder[i] = prepOrder[i+1]; prepOrder[i+1] = tmp; } }
+  }
+  SLABS.forEach((sl, i) => { if(sl.zone === 'prep'){ const ty = PREP_Y[prepOrder.indexOf(i)]; sl.mesh.position.y += (ty - sl.mesh.position.y) * k; } });
+
+  // Planning item growth and now marker
+  growPI += ((s >= 5 ? 1 : 0) - growPI) * k * .8;
+  PIS.forEach(p => { const w = p.dur * 1.375 * Math.max(.001, growPI); p.mesh.scale.x = w; p.mesh.position.x = HX(p.start) + w / 2; });
+  nowMarker.position.x = HX(12 + ((reduce ? 3 : t * .7) % 8));
+
+  // Task completion
+  if(s === 6){
+    const tick = reduce ? 4 : Math.floor(stepT / 1.3) % 7;
+    if(tick !== taskTick){ taskTick = tick; TASKS.forEach((tk, i) => tk.done = i < tick); updateTaskLabels(); }
+  } else taskTick = -1;
+  TASKS.forEach(tk => { tk.mat.color.lerp(tk.done ? colDone : colTodo, k); tk.mat.emissive.lerp(tk.done ? emDone : emTodo, k); });
+
+  targets();
+  for(const key in E) stepEnt(E[key], k);
+  plight.intensity = 1.6 * E.story.op;
+
+  // Links
+  storyTop.copy(E.story.pos).add(tmpA.set(0, .9, 0));
+  CARDS.forEach(c => { const f = Math.min(1, c.ent.op / .08); setSeg(c.line, storyTop, tmpB.copy(storyTop).lerp(c.ent.pos, f)); });
+  PIS.forEach(p => { p.mesh.getWorldPosition(blockW); setSeg(p.line, tmpA.copy(E.story.pos).add(V(0,-.9,0)), blockW); });
+  TASKS.forEach(tk => setSeg(tk.line, tk.ent.pos, tk.anchor));
+
+  updateCamera(k, dt);
+  renderer.render(scene, camera);
+  updateLabels();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
