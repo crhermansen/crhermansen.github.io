@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Manus Fløyen">
+<meta name="theme-color" content="#100118">
+<meta name="robots" content="noindex">
+<title>Manus: Newsroom på Fløyen</title>
+<style>
+:root{
+  --bg:#100118;
+  --surface:#190036;
+  --line:#310268;
+  --text:#F4F2FF;
+  --muted:#B7B1FF;
+  --ronald:#212DFF;
+  --cecilie:#DC0E2A;
+  --begge:#6704FF;
+  --fs:21px;
+  --who:var(--ronald);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:"TV 2 Text",Arial,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--muted);outline-offset:2px}
+
+.app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
+
+/* Topp: talerfargen er det man skal se fra andre siden av rommet */
+.top{background:var(--who);transition:background-color 280ms ease;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 18px 12px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left}
+.top .who{font-family:"TV 2 Display",Arial,sans-serif;font-weight:700;font-size:30px;letter-spacing:-0.02em;line-height:1}
+.top .num{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;opacity:.95;white-space:nowrap}
+
+/* Sveipesporet */
+.track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  scrollbar-width:none;overscroll-behavior-x:contain;min-height:0}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  padding:18px 20px 28px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.inner{max-width:620px;margin:0 auto}
+
+/* Hva som står på skjermen */
+.screen{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px 15px;margin-bottom:22px}
+.screen .lbl{font-size:14px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;gap:10px}
+.screen .clicks{white-space:nowrap}
+.screen h2{font-family:"TV 2 Display",Arial,sans-serif;font-size:20px;line-height:1.25;letter-spacing:-0.02em;font-weight:700}
+.screen p{font-size:16px;line-height:1.4;color:var(--muted);margin-top:6px}
+
+/* Manus */
+.manus{font-size:var(--fs);line-height:1.5}
+.manus p{margin-bottom:.8em}
+.manus ul{margin:0 0 .8em 1.1em}
+.manus li{margin-bottom:.25em}
+.manus .cue{color:var(--muted);font-style:italic;font-size:.88em;border-left:3px solid var(--who);padding-left:10px}
+.empty{color:var(--muted);font-size:17px;margin-bottom:10px}
+
+details.poeng{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+details.poeng summary{font-size:16px;color:var(--muted);padding:8px 0;list-style:none;min-height:44px;display:flex;align-items:center}
+details.poeng summary::-webkit-details-marker{display:none}
+details.poeng summary::after{content:"Vis";margin-left:auto;font-size:15px;text-decoration:underline}
+details.poeng[open] summary::after{content:"Skjul"}
+details.poeng .txt{font-size:calc(var(--fs) * .86);line-height:1.5;color:#DCD8FF;padding-top:4px}
+
+/* Neste */
+.next{margin-top:24px;border-radius:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--line)}
+.next .lbl{font-size:14px;color:var(--muted)}
+.next .t{font-size:17px;line-height:1.35;margin-top:3px}
+.next.handover{background:var(--nx);border-color:var(--nx)}
+.next.handover .lbl{color:#fff;opacity:.9}
+.next.handover .t{font-weight:700}
+
+/* Bunn */
+.bottom{background:var(--bg);border-top:1px solid var(--line);
+  padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 8px)}
+.strip{display:flex;gap:2px;height:22px;align-items:center;width:100%;margin-bottom:6px;padding:0 2px}
+.strip i{flex:1;height:6px;border-radius:2px;background:var(--c);opacity:.45;transition:height 120ms,opacity 120ms}
+.strip i.on{height:16px;opacity:1;outline:2px solid #fff;outline-offset:1px}
+.nav{display:flex;gap:10px}
+.nav button{flex:1;min-height:48px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:17px;font-weight:700}
+.nav button:active{background:var(--line)}
+.nav button:disabled{opacity:.35}
+
+/* Oversikt */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) 0 env(safe-area-inset-bottom,0px)}
+.sheet.open{display:flex}
+.sheet header{display:flex;align-items:center;justify-content:space-between;padding:0 18px 10px}
+.sheet h1{font-family:"TV 2 Display",Arial,sans-serif;font-size:24px;letter-spacing:-0.02em}
+.sheet .close{min-height:44px;padding:0 6px;font-size:17px;text-decoration:underline}
+.tools{display:flex;gap:10px;align-items:center;padding:0 18px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tools span{color:var(--muted);font-size:15px;margin-right:auto}
+.tools button{min-width:52px;min-height:44px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:17px}
+.list{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.list button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 18px;border-bottom:1px solid var(--line);min-height:56px}
+.list button.cur{background:var(--surface)}
+.list .n{font-variant-numeric:tabular-nums;width:24px;color:var(--muted);font-size:15px}
+.list .sw{width:10px;align-self:stretch;border-radius:3px;background:var(--c);flex:0 0 10px}
+.list .tt{flex:1;font-size:16px;line-height:1.3}
+.list .ww{font-size:14px;color:var(--muted)}
+.legend{display:flex;gap:16px;padding:12px 18px;font-size:14px;color:var(--muted)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.wake{padding:0 18px 12px;font-size:14px;color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (min-width:700px){:root{--fs:23px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <button class="top" id="top" aria-label="Åpne oversikt over alle slides">
+    <span class="who" id="who">Ronald</span>
+    <span class="num" id="num">1 av 27</span>
+  </button>
+  <main class="track" id="track" aria-live="polite"></main>
+  <div class="bottom">
+    <button class="strip" id="strip" aria-label="Åpne oversikt"></button>
+    <div class="nav">
+      <button id="prev">Forrige</button>
+      <button id="next">Neste</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-label="Oversikt">
+  <header><h1>Alle slides</h1><button class="close" id="close">Lukk</button></header>
+  <div class="tools">
+    <span>Tekststørrelse</span>
+    <button id="smaller" aria-label="Mindre tekst">A−</button>
+    <button id="bigger" aria-label="Større tekst">A+</button>
+  </div>
+  <div class="legend"><span><b style="background:var(--ronald)"></b>Ronald</span><span><b style="background:var(--cecilie)"></b>Cecilie</span><span><b style="background:var(--begge)"></b>Ikke avklart</span></div>
+  <div class="wake" id="wake">Skjermen holdes våken når du har trykket én gang i appen.</div>
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+/*
+  Manus: R = Ronald (blå), C = Cecilie (rød), B = ikke avklart.
+  Linjer som starter med ">" er sceneanvisninger. Linjer som starter med "- " blir punktliste.
+*/
+const SLIDES = [
+{who:"R", title:"Newsroom", sub:"Tittelslide. Fløyen, 2.12.2026.",
+ manus:[
+ "Mange av dere har hørt om Newsroom. Noen har sett det i bruk i «God morgen Norge». I dag skal Cecilie og jeg si hvorfor vi gjør det, hva som endres, hvordan det ser ut i praksis, og ikke minst hva som ligger foran oss.",
+ "Det er nok mange som tenker at Newsroom er et nytt system. At vi bytter ut iNews med Saga, og så er vi ferdige."],
+ poeng:"Si hvem som tar hva. Ronald: hva endringen er og hvordan den ser ut for én sak. Cecilie: hvor vi står, ny dato og hva vi trenger av dere."},
+
+{who:"R", title:"Dette er ikke et teknologiprosjekt.", sub:"Klikk: «Det er et endringsprosjekt.»", clicks:1,
+ manus:[
+ "«Dette er ikke et teknologiprosjekt.»",
+ ">Pause, klikk.",
+ "«Det er et endringsprosjekt.»",
+ "Vi bytter systemer, ja. Men det vi egentlig holder på med, er å endre hvordan vi jobber: hvordan vi planlegger, produserer, publiserer og lærer. Det er det vi skal snakke om i dag."],
+ poeng:"Si første linje og la den stå et øyeblikk. Klikk: «Det er et endringsprosjekt.» Dette er budskapet for hele innlegget. Vi bytter systemer, men det vi egentlig holder på med, er å endre hvordan vi produserer, publiserer, bruker tiden og lærer. Alt vi viser i dag, er svar på ett spørsmål: hvordan gjennomfører vi en endring av den størrelsen?"},
+
+{who:"C", title:"Dette skal Newsroom gi oss", sub:"Enklere, samlet, lønnsom.",
+ manus:[
+ "Så hvilken endring er det vi prøver å få til?",
+ "Jo, overordnet er det snakk om disse tre:",
+ "- Enklere",
+ "- Samlet",
+ "- som i sum bidrar til bedre lønnsomhet for TV 2.",
+ "Og det tror vi at vi må, gitt den situasjonsforståelsen vi har.",
+ "Verden endrer seg raskere enn noen gang, og vi trenger mer fart og fleksibilitet. Derfor må vi ha en større endring."],
+ poeng:"Målbildet i tre ord. Ikke bruk tid her, Christian og Karianne har tatt strategien. Bare knytt Newsroom til det de har hørt."},
+
+{who:"C", title:"17. august: «God morgen Norge» var først ut.", sub:"Første sending fra den nye plattformen.",
+ manus:[
+ "Og vi er allerede i gang, som dere vet. 17. august gikk GMN på luften, så vi vet at ny plattform fungerer.",
+ "Tilbakemeldingene har vært veldig gode.",
+ ">Vurdere anekdote om frustrasjon da de rullet tilbake.",
+ ">Mulig Ronald bryter inn."],
+ poeng:"Endringen er allerede i gang. Vi har gjort det før, og det gikk bra. Det vi lærte i GMN, tar vi med oss når alle skal over."},
+
+{who:"C", title:"Først: alle over i 2027.", sub:"Klikk: «Så: målbildet i 2028.» Stien i landskapet.", clicks:1,
+ manus:[
+ "Vi har kontinuerlig nye ting vi tester med dem, ved at vi ruller ut alt vi lager til GMN, får feedback og sikrer at alt blir klart til den store utrullingen.",
+ "- 17.8: GMN, startskuddet.",
+ "- Nå, 2.12: midt i en oppoverbakke, mye arbeid.",
+ "- Første milepæl: lansering våren 2027.",
+ "Men: Vi gjør ikke alle endringene vi vil oppnå til da. Det er et langsiktig arbeid, og derfor har vi et lengre målbilde på arbeidet …"],
+ poeng:"Stien går fra 17. august opp til første topp: full utrulling i 2027. Ikke si datoen her, den kommer senere. Klikk: stien fortsetter til målbildet i 2028. Utrullingen er ikke målstreken, den er der endringen begynner for alvor."},
+
+{who:"R", title:"I dag går én sak gjennom en hinderløype av systemer.", sub:"Klikk: «Og i hvert system lever saken sitt eget liv.»", clicks:1,
+ manus:[
+ "Det dere så der, er altså på et høyt nivå de viktige og helt essensielle grunnene til at vi gjør endringene vi skal få til.",
+ "Men dette har også en veldig konkret og hverdagslig side. Det dere ser her, er faktisk en helt vanlig flyt for et journalistisk arbeid i dag.",
+ "Vi sitter i mange forskjellige systemer for å gjøre jobben vår, som veldig ofte ikke har noen som helst forbindelse til hverandre. Og i tillegg har sakene vi jobber med på de ulike plattformene, veldig ofte ingen form for kobling til hverandre.",
+ "Bare ta dette lille eksempelet her, og se hvordan den samme journalistiske saken kan leve i ulike systemer og ha helt ulike uttrykk.",
+ "Nå går vi over i en verden som er mer som dette:"],
+ poeng:"Hvorfor vi gjør dette. I dag lager vi for hver flate, i hvert sitt system. La streken gå ferdig før du klikker. Klikk: samme sak dukker opp i hvert system, med sitt eget navn: en artikkel ett sted, en videofil et annet, et innslag i kjøreplanen et tredje. Ingen av dem vet om hverandre. Navnene er oppdiktet, men alle kjenner igjen mønsteret."},
+
+{who:"R", title:"Fra flaten først til saken først", sub:"Én story i Saga, versjonert til alle flater.",
+ manus:[
+ "En verden der vi arbeider på en storysentrisk måte. En måte å jobbe på der journalistikken står i sentrum, og verktøyene våre ikke står i veien for oss, men støtter TV 2 på flere plattformer."],
+ poeng:"Hva som endres: fra plattformsentrisk til storysentrisk. Saken bor ett sted, og hver flate får sin versjon. «Kraftig uvær på Vestlandet» er eksempelsaken vi følger gjennom resten av innlegget."},
+
+{who:"R", title:"Alt vi trenger for å lage det vi lager hver dag, skiftes ut.", sub:"Klikk: ny plattform med Saga, Mimir og Premiere Pro.", clicks:1,
+ manus:[
+ "Bunnplanken som gir oss den nødvendige fleksibiliteten vi mener vi trenger.",
+ "Det er ikke bare iNews ut og Saga inn, det er alt, og alt må virke sammen. Vi gjør det fordi gamle systemer går ut på dato, og fordi vi trenger en plattform som er lett å bruke, lett å endre og lett å finne på ting med.",
+ ">Klikk: den nye plattformen."],
+ poeng:"Bunnplanken. Det er ikke bare iNews ut og Saga inn, det er alt, og alt må virke sammen. Vi gjør det fordi gamle systemer går ut på dato, og fordi vi trenger en plattform som er lett å bruke, lett å endre og lett å finne på ting med. Klikk: den nye plattformen."},
+
+{who:"C", title:"Endringen skjer på fire områder samtidig.", sub:"Ett område per klikk.", clicks:4,
+ manus:[
+ "Som Ronald sa, gir den nye produksjonsplattformen oss muligheter til å jobbe på helt nye måter. Derfor har vi tatt dette ned til fire områder der vi skal skape reell endring:",
+ "- Én felles produksjonsflyt",
+ "- raskere publisering på tvers",
+ "- mindre rutinearbeid gjennom automatisering",
+ "- mer innsiktsdrevet styring",
+ "Dette er ikke fire separate initiativer. De henger tett sammen og må utvikles i sammenheng.",
+ "Jeg vil først understreke at det er mange på tvers av TV 2 som bidrar med helt kritiske leveranser i denne prosessen. Det er likevel et grep vi har gjort litt annerledes her, som vi ønsker å belyse.",
+ "Vi har fra starten vært opptatt av at for å lykkes, må vi utvikle nye arbeidsmåter sammen med dem som faktisk skal bruke dem."],
+ poeng:"Endring på alle områder, ikke bare nytt verktøy. Klikk deg gjennom områdene, ett for ett. Vi skal ikke tulle med hastigheten, vi er Norges beste på breaking og det skal vi styrke. Vi skal automatisere rutinearbeid så kreftene går til det journalistene våre kan best. Og vi skal ta bedre valg og lære mer av det vi gjør."},
+
+{who:"C", title:"Mission teams", sub:"Nyhetsdesk, lineære nyhetsprodukter, faggrupper, sportsevent og innsikt.",
+ manus:[
+ "Vi etablerte derfor fem tverrfaglige Mission Teams, med folk fra redaksjon, produksjon, teknologi, produkt, design og innsikt.",
+ "Teamene jobber tett på ulike deler av den redaksjonelle virksomheten, fra nyhetsdesk og lineære nyhetsprodukter til faggrupper, sportsevent og innsikt.",
+ "Sammen kartlegger de dagens arbeidsmåter og utvikler nye, mer effektive arbeidsflyter.",
+ "Poenget er at de som kjenner den redaksjonelle hverdagen, skal forme løsningene sammen med dem som utvikler teknologien."],
+ poeng:"30 sekunder. Slik jobber vi med endringen. Dette er folkene dere kan ringe. Mission teams lager og konfigurerer arbeidsflytene sammen med redaksjonene, er bindeledd mellom utvikling og brukere, og blir sentrale i opplæringen og oppfølgingen etter lansering."},
+
+{who:"C", title:"Hvorfor mission teams", sub:"Klikk: «Men vi bygger det sammen med dem som skal bruke det.»", clicks:1,
+ manus:[
+ "Når vi samler redaksjonell erfaring, teknologi, design og produktkompetanse rundt brukernes behov, skaper vi bedre løsninger.",
+ "Løsninger som gir enklere arbeidsprosesser, mindre rutinearbeid og mer tid til journalistikken.",
+ "Det er dette samarbeidet som skal gjøre oss i stand til å jobbe smartere og skape enda bedre journalistikk for publikum."],
+ poeng:"Teknologi kunne bygget dette selv, men det er ikke det vi vil. Klikk: teknologer, designere, produktfolk, redaksjonelle og produksjon i samme team, med brukerbehovet som felles mål. Overgang: Ronald viser hva det betyr for én sak."},
+
+{who:"R", title:"Eksempel: kraftig uvær på Vestlandet", sub:"Oppdage, publisere, demo, gjenbruke, lære.",
+ manus:[
+ "Så hvordan gjør vi dette?",
+ "For å illustrere det skal vi nå ta dere med på en reise, der vi følger en sak fra en liten bit med informasjon oppstår et eller annet sted, fra en annen kanal.",
+ "Den blir fanget opp av en av våre journalister, og så ser vi hvordan denne lille biten med informasjon går gjennom det redaksjonelle kretsløpet vårt, gjennom bearbeiding og publisering, helt ut til det punktet der vi kan hente tilbake innsikten fra hvordan brukerne har tatt imot det vi har publisert. Og viktigst av alt: hva vi kan lære av det til neste gang.",
+ "Dere skal nå få se mye av det vi har jobbet med de siste månedene, og vi skal gjøre det gjennom å følge en oppdiktet nyhetssak. Heng med!"],
+ poeng:"Nå følger vi én sak hele veien. Saken er et eksempel, ikke en ekte hendelse. Hvert stopp viser ett av de fire områdene i praksis, og flere av dem er KI-forsterkninger som allerede virker."},
+
+{who:"R", title:"Alle kildene samlet. Det som haster, øverst.", sub:"Felles breaking-dashbord.", clicks:1, manus:[],
+ poeng:"Byråer, politiloggen og alle andre kilder på ett sted, og det som haster, løftes fram. Øverst i kolonnen «Uvær, Vestland» dukker meldingen opp: «Kraftig uvær: Flere veier stengt på Vestlandet». Det er her saken vår starter. Klikk: meldingen løftes ut og blir en ny story med ett grep. Det samme kortet møter dere på neste slide. Dashbordet er en illustrasjon, og meldingene er oppdiktet. Alt vi utvikler nå, prøver vi først i produksjon hos GMN."},
+
+{who:"R", title:"Skrevet én gang. Publisert på nett og i sending.", sub:"Breaking, push, ticker og kjøreplan fra samme story.", clicks:1, manus:[],
+ poeng:"Breaking-meldingen skrives og publiseres på tv2.no fra storyen. Klikk: den samme meldingen blir push, ticker og en lineær instans i kjøreplanen til Nyhetskanalen, uten å skrives på nytt. Dette er arbeidsflyter mission teamet Nyhetsdesk og Lineære bygger nå."},
+
+{who:"R", title:"Den korte meldingen vokser til en artikkel.", sub:"Research-agent, NVE-ekspert, publisert artikkel.", clicks:3, manus:[],
+ poeng:"Breaking-meldingen er ute, og saken har gått på Nyhetskanalen. Nå bygger vi videre i samme story. Klikk: research-agenten finner en tilsynsrapport som kom for tre måneder siden, og som vi ikke har gjort noe med. Klikk: vi henter inn det skredeksperten fra NVE sa som gjest i sendingen vår. Klikk: journalisten velger hva som skal med, og publiserer artikkelen. Ingenting startes på nytt, saken vokser der den allerede bor. Research-agenten skal etter planen være klar ved lansering. Rapporten og sitatet er oppdiktet."},
+
+{who:"R", title:"Én nyhetsmelding gir kart til alle flater.", sub:"Ny kartløsning fra Grafikk. Bredde, så høyde.", clicks:2, manus:[],
+ poeng:"En gjeng veldig flinke folk i Grafikk har laget en helt ny kartløsning for oss. Vi limer inn nyhetsmeldingen, og løsningen foreslår selv et utkast: hvor punktet skal stå, stikktittel, tittel, undertittel og oversiktskart. Journalisten velger hva som skal brukes. Klikk: kartet i bredde, til tv2.no og TV. Klikk: det samme kartet i høydeformat, til mobil og sosiale medier. Kartet kan publiseres som embed, bilde, video eller til TV. Kartet og flyten er hentet fra en ekte kjøring med eksempelsaken."},
+
+{who:"R", title:"Det som er sendt, blir nye klipp.", sub:"8:34 blir 2:30 og 0:25.", manus:[],
+ poeng:"Uværet har gått på Nyhetskanalen hele dagen. Ett innslag på 8:34 blir varianter på 2:30 og 0:25 som kan brukes i senere sendinger og på Play. Det er ikke helt automatisk: redaksjonen velger og godkjenner. Klippingen er på plass, nå kobles API-et på og vi bygger arbeidsflyten rundt. Blir en del av det nye kjøreplansystemet i 2027."},
+
+{who:"R", title:"Tallene ligger i saken, der du jobber.", sub:"Innsikt på storyen, alle flater samlet.", clicks:1, manus:[],
+ poeng:"Uværsaken er publisert på tv2.no, i Nyhetskanalen, på sosiale medier og på TV 2 Play. I dag ligger tallene for hver flate i hvert sitt verktøy. Klikk: tallene samles på storyen, i én visning. Vi ser hva som virket mens saken fortsatt lever, og tar det med inn i neste prioritering. Tallene er oppdiktet, visningen er en illustrasjon."},
+
+{who:"R", title:"Datadrevet sportsplanlegging", sub:"Terminlista fyller ut kjøreplanen.", clicks:2,
+ manus:["Så er det ÉN ting til!"],
+ poeng:"Samme tanke som for nyhetssaken, brukt på sporten. Vi henter data fra terminlista, for eksempel Eliteserien. Klikk: dataene flyter automatisk videre: story per kamp, opptak knyttet til kampen, event-rundown og teknisk produksjonsplan. Klikk: kjøreplanen populeres. Kampene er eksempler. Det er en stor fordel å starte Eliteserien i det nye systemet."},
+
+{who:"R", title:"Mer tid til journalistikken bare vi kan lage.", sub:"Mindre tid på den alle kan lage.", clicks:2, manus:[],
+ poeng:"Summen av uværsaken: klippingen, omskrivingen, tilpasningen og publiseringen tar mindre tid. Klikk 1: det redaksjonelle ansvaret ligger fast, samme prinsipp som i de nye KI-retningslinjene. Klikk 2: kvalitet avgjøres hos målgruppene. Overlever til Cecilie: «Hvor står vi, og hvordan kommer vi dit?»"},
+
+{who:"C", title:"God fremdrift, men fortsatt viktige leveranser foran oss.", sub:"Arbeidsflyt, utvikling, opplæring.",
+ manus:[
+ "Vi har god fremdrift, men er ikke i mål ennå.",
+ "9 av 11 kritiske arbeidsflyter er nå tegnet ut.",
+ "Vi har også ferdigstilt 32 av 63 utviklingspakker, og 12 er i rute, mens 7 krever ekstra oppfølging.",
+ "Samtidig har vi startet forberedelsene til opplæring, med de første superbrukerne på plass.",
+ "Vi har altså kommet langt med å definere hvordan vi skal jobbe, men det gjenstår fortsatt en viktig jobb med utvikling, testing og opplæring.",
+ "Og det bringer oss over til hva som skal skje fremover."],
+ poeng:"Status per 30. november. Neste frister: P1 15. desember (3 av 21), P2 15. januar (0 av 23). Forklar «kritisk» før noen spør: hva er de sju, og hva gjør vi med dem."},
+
+{who:"C", title:"Dette må opplæringen ta høyde for", sub:"Klikk: ny dato for full utrulling, april 2027.", clicks:1, manus:[],
+ poeng:"Start med grunnene. 450 medarbeidere skal over, med 3–5 dager kurs og 3–5 dager praktisk trening hver, avhengig av rolle. Det er rundt 2 700 dagsverk ut av turnus. Etter at datoen ble satt, kjøpte TV 2 rettighetene til ski-VM i Falun, midt i opplæringsperioden. Klikk: derfor flytter vi. Si det rett ut: full utrulling flyttes fra 16. mars til april 2027. Vi sier april, ikke en bestemt dag."},
+
+{who:"C", title:"Veien til full utrulling i april", sub:"Tidslinje fra januar til april.", manus:[],
+ poeng:"Januar brukes til finpuss, testing og å forberede opplæringen. Superbrukerne læres opp først, fra januar til midten av februar. Fra februar er det ukentlige kurs for alle redaksjoner, og det fortsetter etter utrullingen. I april begynner vi å planlegge i Newsroom, og superbrukerne støtter kollegaene rundt lanseringen. Bemanningsplanleggerne legger nå kurs- og treningsdager inn i turnusene."},
+
+{who:"R", title:"Det vanskelige, og hvordan vi håndterer det", sub:"Ett spørsmål per klikk.", clicks:6,
+ manus:[
+ "Det vi skal gjøre her, er ganske ekstremt. For selv om vi …",
+ "En stor omstilling organisasjonen vår skal gjennom, og vi er helt avhengige av drahjelp fra dere for å få det til.",
+ "Vi jobber for å ta høyde for de utfordringene vi ser, for å være best mulig forberedt og …",
+ "Her er noen av aspektene vi jobber med:"],
+ poeng:"Seks klikk, ett spørsmål om gangen. Vi lover ikke at alt er risikofritt. Vi viser at vi vet hva som er vanskelig, og hva vi gjør med det. Det meste eier vi selv. Om redaksjonene er klare, kan bare dere gjøre noe med, og det er neste slide."},
+
+{who:"C", title:"Hva trenger vi fra dere?", sub:"Prioritering, eierskap, oppfølging.", manus:[],
+ poeng:"Tre ting vi trenger fra dere. Samme form som målbildet i starten: tre ord. Vær konkret: hva betyr «prioritering» i januar, februar og mars for en vaktsjef?"},
+
+{who:"R", title:"Vi startet med at dette ikke er et teknologiprosjekt.", sub:"Klikk: «Det er et endringsprosjekt,» Klikk: «og den endringen får vi til sammen.»", clicks:2, manus:[],
+ poeng:"Lukk sirkelen fra åpningen. Klikk: «Det er et endringsprosjekt,» La det synke inn. Klikk: kameraet flyr opp til toppen, TV 2-flagget plantes, og «og den endringen får vi til sammen.» La flagget vaie et øyeblikk. Takk for oss."},
+
+{who:"B", title:"Slide 27", sub:"Finnes i manuset, men ikke i presentasjonsfilen.", manus:[], poeng:""}
+];
+
+const NAMES = {R:"Ronald", C:"Cecilie", B:"Begge"};
+const COLORS = {R:"var(--ronald)", C:"var(--cecilie)", B:"var(--begge)"};
+const N = SLIDES.length;
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+function renderManus(lines){
+  let out = "", list = false;
+  for (const l of lines){
+    if (l.startsWith("- ")){ if(!list){out+="<ul>";list=true;} out+=`<li>${esc(l.slice(2))}</li>`; continue; }
+    if (list){out+="</ul>";list=false;}
+    out += l.startsWith(">") ? `<p class="cue">${esc(l.slice(1))}</p>` : `<p>${esc(l)}</p>`;
+  }
+  if (list) out += "</ul>";
+  return out;
+}
+
+const track = $("track");
+SLIDES.forEach((s,i) => {
+  const el = document.createElement("section");
+  el.className = "slide";
+  el.style.setProperty("--who", COLORS[s.who]);
+  const nx = SLIDES[i+1];
+  const handover = nx && nx.who !== s.who;
+  const clicks = s.clicks ? `<span class="clicks">${s.clicks} klikk</span>` : "";
+  const hasManus = s.manus.length > 0;
+  el.innerHTML = `<div class="inner">
+    <div class="screen">
+      <div class="lbl"><span>På skjermen</span>${clicks}</div>
+      <h2>${esc(s.title)}</h2>
+      ${s.sub ? `<p>${esc(s.sub)}</p>` : ""}
+    </div>
+    ${hasManus ? `<div class="manus">${renderManus(s.manus)}</div>` : `<p class="empty">Ingen manus på denne. Stikkord fra presentasjonen:</p>`}
+    ${s.poeng ? (hasManus
+        ? `<details class="poeng"><summary>Stikkord fra presentasjonen</summary><div class="txt">${esc(s.poeng)}</div></details>`
+        : `<div class="manus"><p>${esc(s.poeng)}</p></div>`) : ""}
+    ${nx ? `<div class="next${handover?" handover":""}" style="--nx:${COLORS[nx.who]}">
+        <div class="lbl">${handover ? `Neste: ${NAMES[nx.who]} tar over` : `Neste`}</div>
+        <div class="t">${i+2}. ${esc(nx.title)}</div></div>`
+      : `<div class="next"><div class="lbl">Siste slide</div><div class="t">Takk for oss.</div></div>`}
+  </div>`;
+  track.appendChild(el);
+});
+
+// Stripe og oversikt
+const strip = $("strip"), list = $("list");
+SLIDES.forEach((s,i) => {
+  const b = document.createElement("i"); b.style.setProperty("--c", COLORS[s.who]); strip.appendChild(b);
+  const row = document.createElement("button");
+  row.style.setProperty("--c", COLORS[s.who]);
+  row.innerHTML = `<span class="n">${i+1}</span><span class="sw"></span><span class="tt">${esc(s.title)}</span><span class="ww">${NAMES[s.who]}</span>`;
+  row.addEventListener("click", () => { closeSheet(); go(i, false); });
+  list.appendChild(row);
+});
+
+let cur = -1;
+function setCurrent(i){
+  if (i === cur) return;
+  cur = i;
+  const s = SLIDES[i];
+  document.documentElement.style.setProperty("--who", COLORS[s.who]);
+  $("who").textContent = NAMES[s.who];
+  $("num").textContent = `${i+1} av ${N}`;
+  [...strip.children].forEach((b,j) => b.classList.toggle("on", j===i));
+  [...list.children].forEach((b,j) => b.classList.toggle("cur", j===i));
+  $("prev").disabled = i===0;
+  $("next").disabled = i===N-1;
+  try { history.replaceState(null, "", "#" + (i+1)); } catch(e){}
+}
+
+function go(i, smooth = true){
+  i = Math.max(0, Math.min(N-1, i));
+  track.scrollTo({left: i * track.clientWidth, behavior: smooth ? "smooth" : "auto"});
+  setCurrent(i);
+}
+
+let raf = 0;
+track.addEventListener("scroll", () => {
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => setCurrent(Math.round(track.scrollLeft / track.clientWidth)));
+}, {passive:true});
+
+$("prev").addEventListener("click", () => go(cur-1));
+$("next").addEventListener("click", () => go(cur+1));
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === "PageDown") go(cur+1);
+  if (e.key === "ArrowLeft" || e.key === "PageUp") go(cur-1);
+  if (e.key === "Escape") closeSheet();
+});
+window.addEventListener("resize", () => go(cur, false));
+
+// Oversikt
+function openSheet(){ $("sheet").classList.add("open"); list.children[cur]?.scrollIntoView({block:"center"}); }
+function closeSheet(){ $("sheet").classList.remove("open"); }
+$("top").addEventListener("click", openSheet);
+strip.addEventListener("click", openSheet);
+$("close").addEventListener("click", closeSheet);
+
+// Tekststørrelse, husket på telefonen
+let fs = 21;
+try { fs = parseInt(localStorage.getItem("manus-fs")) || (innerWidth >= 700 ? 23 : 21); } catch(e){}
+function applyFs(){ document.documentElement.style.setProperty("--fs", fs + "px"); try{localStorage.setItem("manus-fs", fs);}catch(e){} }
+$("smaller").addEventListener("click", () => { fs = Math.max(16, fs-2); applyFs(); });
+$("bigger").addEventListener("click", () => { fs = Math.min(34, fs+2); applyFs(); });
+applyFs();
+
+// Hold skjermen våken
+let lock = null;
+async function keepAwake(){
+  if (!("wakeLock" in navigator) || lock) return;
+  try {
+    lock = await navigator.wakeLock.request("screen");
+    $("wake").textContent = "Skjermen holdes våken.";
+    lock.addEventListener("release", () => { lock = null; });
+  } catch(e){ $("wake").textContent = "Telefonen tillot ikke å holde skjermen våken. Skru av automatisk lås i Innstillinger."; }
+}
+document.addEventListener("pointerdown", keepAwake);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+if (!("wakeLock" in navigator)) $("wake").textContent = "Denne nettleseren kan ikke holde skjermen våken. Skru av automatisk lås i Innstillinger.";
+
+// Start på slide fra lenken, f.eks. #12
+const start = Math.max(1, Math.min(N, parseInt(location.hash.slice(1)) || 1)) - 1;
+requestAnimationFrame(() => go(start, false));
+window.addEventListener("hashchange", () => {
+  const n = parseInt(location.hash.slice(1));
+  if (n && n-1 !== cur) go(n-1, false);
+});
+</script>
+</body>
+</html>
