@@ -6,10 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Manus Fløyen">
+<meta name="apple-mobile-web-app-title" content="Manus Bergen">
 <meta name="theme-color" content="#100118">
 <meta name="robots" content="noindex">
-<title>Manus: Newsroom på Fløyen</title>
+<title>Manus: Newsroom, Nyheter Bergen</title>
 <style>
 :root{
   --bg:#100118;
@@ -17,11 +17,12 @@
   --line:#310268;
   --text:#F4F2FF;
   --muted:#B7B1FF;
-  --ronald:#212DFF;
-  --cecilie:#DC0E2A;
-  --begge:#6704FF;
+  --innlegg:#212DFF;
+  --oppg1:#6704FF;
+  --pause:#4D04B1;
+  --oppg2:#DC0E2A;
   --fs:21px;
-  --who:var(--ronald);
+  --who:var(--innlegg);
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -33,12 +34,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--muted);outlin
 
 .app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
 
-/* Topp: talerfargen er det man skal se fra andre siden av rommet */
+/* Topp: delen av økta og tidsrammen */
 .top{background:var(--who);transition:background-color 280ms ease;
   padding:calc(env(safe-area-inset-top,0px) + 10px) 18px 12px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left}
-.top .who{font-family:"TV 2 Display",Arial,sans-serif;font-weight:700;font-size:30px;letter-spacing:-0.02em;line-height:1}
-.top .num{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;opacity:.95;white-space:nowrap}
+.top .who{font-family:"TV 2 Display",Arial,sans-serif;font-weight:700;font-size:clamp(20px,6vw,28px);letter-spacing:-0.02em;line-height:1}
+.top .num{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;opacity:.95;white-space:nowrap;text-align:right;line-height:1.25}
 
 /* Sveipesporet */
 .track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
@@ -63,6 +64,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--muted);outlin
 .manus li{margin-bottom:.25em}
 .manus .cue{color:var(--muted);font-style:italic;font-size:.88em;border-left:3px solid var(--who);padding-left:10px}
 .empty{color:var(--muted);font-size:17px;margin-bottom:10px}
+
+/* Kildekortet ditt */
+.rolecard{margin-top:20px;border-radius:12px;padding:14px 16px 6px;background:#F4F2FF;color:#100118}
+.rolecard h3{font-family:"TV 2 Display",Arial,sans-serif;font-size:18px;letter-spacing:-0.02em;margin-bottom:8px;color:#4D04B1}
+.rolecard ul{margin:0 0 .6em 1.1em;font-size:calc(var(--fs) * .82);line-height:1.42}
+.rolecard li{margin-bottom:.35em}
 
 details.poeng{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 details.poeng summary{font-size:16px;color:var(--muted);padding:8px 0;list-style:none;min-height:44px;display:flex;align-items:center}
@@ -106,8 +113,8 @@ details.poeng .txt{font-size:calc(var(--fs) * .86);line-height:1.5;color:#DCD8FF
 .list .n{font-variant-numeric:tabular-nums;width:24px;color:var(--muted);font-size:15px}
 .list .sw{width:10px;align-self:stretch;border-radius:3px;background:var(--c);flex:0 0 10px}
 .list .tt{flex:1;font-size:16px;line-height:1.3}
-.list .ww{font-size:14px;color:var(--muted)}
-.legend{display:flex;gap:16px;padding:12px 18px;font-size:14px;color:var(--muted)}
+.list .ww{font-size:14px;color:var(--muted);white-space:nowrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:12px 18px;font-size:14px;color:var(--muted)}
 .legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .wake{padding:0 18px 12px;font-size:14px;color:var(--muted)}
 
@@ -118,8 +125,8 @@ details.poeng .txt{font-size:calc(var(--fs) * .86);line-height:1.5;color:#DCD8FF
 <body>
 <div class="app">
   <button class="top" id="top" aria-label="Åpne oversikt over alle slides">
-    <span class="who" id="who">Ronald</span>
-    <span class="num" id="num">1 av 27</span>
+    <span class="who" id="who">Innlegg</span>
+    <span class="num" id="num">1 av 36</span>
   </button>
   <main class="track" id="track" aria-live="polite"></main>
   <div class="bottom">
@@ -138,245 +145,585 @@ details.poeng .txt{font-size:calc(var(--fs) * .86);line-height:1.5;color:#DCD8FF
     <button id="smaller" aria-label="Mindre tekst">A−</button>
     <button id="bigger" aria-label="Større tekst">A+</button>
   </div>
-  <div class="legend"><span><b style="background:var(--ronald)"></b>Ronald</span><span><b style="background:var(--cecilie)"></b>Cecilie</span><span><b style="background:var(--begge)"></b>Ikke avklart</span></div>
+  <div class="legend"><span><b style="background:var(--innlegg)"></b>Innlegg 10.30</span><span><b style="background:var(--oppg1)"></b>Oppgave 1 11.10</span><span><b style="background:var(--pause)"></b>Pause 11.30</span><span><b style="background:var(--oppg2)"></b>Kampen om Bryggen 11.40</span></div>
   <div class="wake" id="wake">Skjermen holdes våken når du har trykket én gang i appen.</div>
   <div class="list" id="list"></div>
 </div>
 
 <script>
 /*
-  Manus: R = Ronald (blå), C = Cecilie (rød), B = ikke avklart.
+  Manus for Newsroom på Nyheter Bergen, 9. desember 2026. Bare Chris Ronald.
+  Fargen øverst viser hvilken del av økta du er i, med tidsrammen.
   Linjer som starter med ">" er sceneanvisninger. Linjer som starter med "- " blir punktliste.
 */
 const SLIDES = [
-{who:"R", title:"Newsroom", sub:"Tittelslide. Fløyen, 2.12.2026.",
- manus:[
- "Mange av dere har hørt om Newsroom. Noen har sett det i bruk i «God morgen Norge». I dag skal Cecilie og jeg si hvorfor vi gjør det, hva som endres, hvordan det ser ut i praksis, og ikke minst hva som ligger foran oss.",
- "Det er nok mange som tenker at Newsroom er et nytt system. At vi bytter ut iNews med Saga, og så er vi ferdige.",
- "Vel, det er ikke så enkelt. For …"],
- poeng:"Si hvem som tar hva. Ronald: hva endringen er og hvordan den ser ut for én sak. Cecilie: hvor vi står, ny dato og hva vi trenger av dere."},
-
-{who:"R", title:"Dette er ikke et teknologiprosjekt.", sub:"Klikk: «Det er et endringsprosjekt.»", clicks:1,
- manus:[
- "For dette er ikke et teknologiprosjekt.",
- ">Pause, klikk.",
- "Det er et endringsprosjekt.",
- "Vi bytter systemer, ja. Men det vi egentlig holder på med, er å endre hvordan vi jobber: hvordan vi planlegger, produserer, publiserer og lærer.",
- "Selvfølgelig er det viktig at vi får teknologien til å fungere, men det er bare en basis. Det alle de flinke folkene i dette prosjektet jobber med, er endring.",
- "Det er det vi skal snakke om i dag."],
- poeng:"Si første linje og la den stå et øyeblikk. Klikk: «Det er et endringsprosjekt.» Dette er budskapet for hele innlegget. Vi bytter systemer, men det vi egentlig holder på med, er å endre hvordan vi produserer, publiserer, bruker tiden og lærer. Alt vi viser i dag, er svar på ett spørsmål: hvordan gjennomfører vi en endring av den størrelsen?"},
-
-{who:"C", title:"Dette skal Newsroom gi oss", sub:"Enklere, samlet, lønnsom.",
- manus:[
- "Som vi har vært inne på i løpet av dagen, er vi i en tid hvor markedet og teknologien endrer seg raskere enn noen gang, og vi trenger mer fart og fleksibilitet for å kunne endre oss raskt.",
- "Så hvilken endring er det vi i Newsroom prøver å få til?",
- "Jo, overordnet er det snakk om disse tre:",
- "- Enklere",
- "- Samlet",
- "- som i sum bidrar til bedre lønnsomhet for TV 2."],
- poeng:"Målbildet i tre ord. Ikke bruk tid her, Christian og Karianne har tatt strategien. Bare knytt Newsroom til det de har hørt."},
-
-{who:"C", title:"17. august: «God morgen Norge» var først ut.", sub:"Første sending fra den nye plattformen.",
- manus:[
- "Og vi er allerede godt i gang.",
- "Som dere vet, gikk GMN på luften 17. august, så vi vet at ny plattform fungerer.",
- "Tilbakemeldingene har vært veldig gode.",
- "Vi lanserer kontinuerlig nye ting som vi tester med GMN. Vi får feedback, justerer og sikrer at alt blir klart til den store utrullingen i TV 2.",
- ">Vurdere anekdote om frustrasjon da de rullet tilbake.",
- ">Mulig Ronald bryter inn."],
- poeng:"Endringen er allerede i gang. Vi har gjort det før, og det gikk bra. Det vi lærte i GMN, tar vi med oss når alle skal over."},
-
-{who:"C", title:"Først: alle over i 2027.", sub:"Klikk: «Så: målbildet i 2028.» Stien i landskapet.", clicks:1,
- manus:[
- "Vi har altså vært live med GMN siden august.",
- "Nå som vi skriver 2. desember, er vi midt i oppoverbakken, med mye arbeid foran oss før neste store milepæl: lansering våren 2027.",
- "Før vi tar i bruk de mulighetene som åpnes, og jobber videre med å realisere det langsiktige målbildet i 2028."],
- poeng:"Stien går fra 17. august opp til første topp: full utrulling i 2027. Ikke si datoen her, den kommer senere. Klikk: stien fortsetter til målbildet i 2028. Utrullingen er ikke målstreken, den er der endringen begynner for alvor."},
-
-{who:"R", title:"I dag går én sak gjennom en hinderløype av systemer.", sub:"Klikk: «Og i hvert system lever saken sitt eget liv.»", clicks:1,
- manus:[
- "Som dere har hørt tidligere i dag, er det altså på et høyt nivå viktige og helt essensielle grunner til at vi gjør endringene vi nå gjør.",
- "MEN dette har også en veldig konkret og hverdagslig side.",
- "Det å lage journalistikk i TV 2 er ikke en strømlinjeformet prosess. Det krever noe av alle som jobber redaksjonelt. Det krever kunnskap og kompetanse om en rekke ulike systemer, verktøy og arbeidsflyter, og ikke minst hvordan disse henger sammen.",
- "Måten vi jobber på for å få noe publisert gjennom en kjøreplan, har TEKNISK SETT ingenting med det vi publiserer på sosiale medier å gjøre. Eller på .no.",
- ">Trykk.",
- "Derfor kan sakene leve ulike liv i ulike systemer. Et innslag som heter UværVestland i kjøreplanen, har teknisk sett ingenting med artikkelen «Kraftig uvær stenger veier» å gjøre.",
- "Praktisk sett er det ofte en sammenheng, fordi vi har så flinke folk som samarbeider godt. Men det er TIL TROSS for systemene våre, ikke støttet av systemene våre.",
- "DET vil vi endre på.",
- "Nå går vi over i en verden som er mer som dette:"],
- poeng:"Hvorfor vi gjør dette. I dag lager vi for hver flate, i hvert sitt system. La streken gå ferdig før du klikker. Klikk: samme sak dukker opp i hvert system, med sitt eget navn: en artikkel ett sted, en videofil et annet, et innslag i kjøreplanen et tredje. Ingen av dem vet om hverandre. Navnene er oppdiktet, men alle kjenner igjen mønsteret."},
-
-{who:"R", title:"Fra flaten først til saken først", sub:"Én story i Saga, versjonert til alle flater.",
- manus:[
- "En verden der vi arbeider på en storysentrisk måte.",
- "Hva betyr det? Enkelt sagt at vi kan fokusere på saken og innholdet, og få hjelp og støtte på veien ut på en eller flere plattformer.",
- "Vi setter oss ikke ned i system X for å skrive sak og system Y for å lage TV. Vi jobber i samme system, og bruker teknologi på smarte måter for å støtte oss på veien.",
- "Dette handler ikke bare om versjonering, at en video kan bli en artikkel og så videre. Det er mye mer enn det.",
- "Det betyr at vi kan planlegge store eventer og enkle bestillinger på tvers, og dermed bruke kreftene våre smartere.",
- "Det betyr at vi kan samle innsikt fra alle plattformer, og dermed justere innholdet vårt i tråd med strategien på en bedre måte.",
- "Det betyr at vi kan skreddersy arbeidsflyter, lage nye støtteverktøy underveis, og mye mer.",
- "Kort sagt: Vi er et bedre sted for å møte den fremtiden som er beskrevet på denne scenen tidligere i dag."],
- poeng:"Hva som endres: fra plattformsentrisk til storysentrisk. Saken bor ett sted, og hver flate får sin versjon. «Kraftig uvær på Vestlandet» er eksempelsaken vi følger gjennom resten av innlegget."},
-
-{who:"R", title:"Alt vi trenger for å lage det vi lager hver dag, skiftes ut.", sub:"Klikk: ny plattform med Saga, Mimir og Premiere Pro.", clicks:1,
- manus:[
- "Alt dette er viktig, men helt essensielt, når vi lager TV, er den grunnleggende plattformen vår.",
- "iNews skal takke for seg, etter mange års tro tjeneste. Ardome og RIO, det samme.",
- "Inn kommer Saga, Mimir og Premiere.",
- "Dette er bunnplanken, og takket være GMN vet vi at dette virker. Vi lager TV på denne måten allerede.",
- "Men det som er viktig å forstå, er at dette plattformbyttet ikke bare er et nytt design på en kjøreplan. Det som skjer under panseret, er det sentrale.",
- "Vi gjør det fordi gamle systemer går ut på dato, og fordi vi trenger en plattform som er lett å bruke, lett å endre og lett å finne på ting med."],
- poeng:"Bunnplanken. Det er ikke bare iNews ut og Saga inn, det er alt, og alt må virke sammen. Vi gjør det fordi gamle systemer går ut på dato, og fordi vi trenger en plattform som er lett å bruke, lett å endre og lett å finne på ting med. Klikk: den nye plattformen."},
-
-{who:"C", title:"Endringen skjer på fire områder samtidig.", sub:"Ett område per klikk.", clicks:4,
- manus:[
- "Som Ronald sa, åpner den nye produksjonsplattformen muligheter til å jobbe på helt nye måter.",
- "Vi har tatt dette ned til fire områder der vi skal skape reell endring:",
- "- Én felles produksjonsflyt",
- "- raskere publisering på tvers",
- "- mindre rutinearbeid gjennom automatisering",
- "- mer innsiktsdrevet styring",
- "Så vil vi understreke at det er veldig mange på tvers av TV 2 som bidrar med helt kritiske leveranser i denne prosessen.",
- "Det er likevel et grep vi har gjort litt annerledes her, som vi ønsker å belyse."],
- poeng:"Endring på alle områder, ikke bare nytt verktøy. Klikk deg gjennom områdene, ett for ett. Vi skal ikke tulle med hastigheten, vi er Norges beste på breaking og det skal vi styrke. Vi skal automatisere rutinearbeid så kreftene går til det journalistene våre kan best. Og vi skal ta bedre valg og lære mer av det vi gjør."},
-
-{who:"C", title:"Mission teams", sub:"Nyhetsdesk, lineære nyhetsprodukter, faggrupper, sportsevent og innsikt.",
- manus:[
- "Vi tror at for å lykkes med denne endringen, må de som kjenner den redaksjonelle hverdagen, skape løsningene SAMMEN med fagmiljøene som muliggjør dem.",
- "Vi etablerte derfor fem tverrfaglige Mission Teams, med folk fra redaksjon, produksjon, teknologi, produkt, design og innsikt.",
- "Teamene jobber tett på ulike deler av den redaksjonelle virksomheten. De kartlegger dagens arbeidsmåter og utvikler nye, mer effektive arbeidsflyter.",
- "Poenget er altså at de som kjenner den redaksjonelle hverdagen, skal forme løsningene sammen med dem som utvikler teknologien."],
- poeng:"30 sekunder. Slik jobber vi med endringen. Dette er folkene dere kan ringe. Mission teams lager og konfigurerer arbeidsflytene sammen med redaksjonene, er bindeledd mellom utvikling og brukere, og blir sentrale i opplæringen og oppfølgingen etter lansering."},
-
-{who:"C", title:"Hvorfor mission teams", sub:"Klikk: «Men vi bygger det sammen med dem som skal bruke det.»", clicks:1,
- manus:[
- "Når vi samler redaksjonell erfaring, teknologi, design og produktkompetanse rundt brukernes behov, skaper vi bedre løsninger.",
- "Løsninger som gir:",
- "- enklere arbeidsprosesser",
- "- mindre rutinearbeid",
- "- mer tid til journalistikken."],
- poeng:"Teknologi kunne bygget dette selv, men det er ikke det vi vil. Klikk: teknologer, designere, produktfolk, redaksjonelle og produksjon i samme team, med brukerbehovet som felles mål. Overgang: Ronald viser hva det betyr for én sak."},
-
-{who:"R", title:"Eksempel: kraftig uvær på Vestlandet", sub:"Oppdage, publisere, demo, gjenbruke, lære.",
- manus:[
- "Så hvordan gjør vi dette?",
- "For å illustrere hvordan vi jobber med disse tingene, skal vi nå ta dere med på en reise.",
- "Dere skal nå få følge en sak fra den kun er en liten bit med informasjon som oppstår et eller annet sted der ute, fra en annen kanal, der den blir fanget opp av en av våre journalister.",
- "Denne lille biten med informasjon går så gjennom det redaksjonelle kretsløpet vårt, gjennom bearbeiding og publisering, helt ut til det punktet der vi kan hente tilbake lærdom om det vi har publisert, slik at vi kan lære av det til neste gang.",
- "Gjennom denne reisen skal dere få se mye av det som alle de dyktige folkene i prosjektet har jobbet frem de siste månedene.",
- "Så heng med!"],
- poeng:"Nå følger vi én sak hele veien. Saken er et eksempel, ikke en ekte hendelse. Hvert stopp viser ett av de fire områdene i praksis, og flere av dem er KI-forsterkninger som allerede virker."},
-
-{who:"R", title:"Alle kildene samlet. Det som haster, øverst.", sub:"Felles breaking-dashbord.", clicks:1, manus:[
- "Vi sitter nå på breakingdesken vår, og her lyser det opp et varsel. Vi får hjelp til å identifisere det som er viktig for oss å ta tak i.",
- "Og vi bruker dette når vi jobber i denne plattformuavhengige førstelinjen, som Karianne sa.",
- "Vi går fra en verden der hver enkelt breakingjournalist sitter i x antall ulike nettleservinduer, mailbokser og så videre, og må manuelt hente hver bit med informasjon med seg inn i et system for publisering.",
- "Vi flytter oss inn i en verden der informasjonen er samlet i et elegant, brukersentrert dashbord. Det er pent, det er fleksibelt, og du kan umiddelbart ta tak i det du vil jobbe videre med, for du er allerede i systemet.",
- "Nina og hennes gjeng har kun detaljer som gjenstår før dette er på plass for tekst. Videoflyten er neste som skal dekkes.",
- "Her på denne fiktive vakten skal vi nå ta tak i det kraftige uværet. Tenkte det skulle passe, men Bergen overrasker. Vi tar tak, og lager en story."],
- poeng:"Byråer, politiloggen og alle andre kilder på ett sted, og det som haster, løftes fram. Øverst i kolonnen «Uvær, Vestland» dukker meldingen opp: «Kraftig uvær: Flere veier stengt på Vestlandet». Det er her saken vår starter. Klikk: meldingen løftes ut og blir en ny story med ett grep. Det samme kortet møter dere på neste slide. Dashbordet er en illustrasjon, og meldingene er oppdiktet. Alt vi utvikler nå, prøver vi først i produksjon hos GMN."},
-
-{who:"R", title:"Skrevet én gang. Publisert på nett og i sending.", sub:"Breaking, push, ticker og kjøreplan fra samme story.", clicks:1, manus:[
- "Dette er nå en liten bit med tekst. Dere ser tittelen her. Vi skriver en kjapp nyhetsmelding for det produktet som akkurat nå er det viktigste for oss å være raskest på: tv2.no.",
- "I den gamle verden er jobben din ferdig nå. Men ikke i den nye.",
- "Under panseret starter arbeidet umiddelbart. Saken bor ett sted, og teknologi hjelper oss å gjøre mer.",
- "Alt er kontrollert av oss. Teknologi gir oss forslag og utkast, vi verifiserer, godkjenner og publiserer."],
- poeng:"Breaking-meldingen skrives og publiseres på tv2.no fra storyen. Klikk: den samme meldingen blir push, ticker og en lineær instans i kjøreplanen til Nyhetskanalen, uten å skrives på nytt. Dette er arbeidsflyter mission teamet Nyhetsdesk og Lineære bygger nå."},
-
-{who:"R", title:"Den korte meldingen vokser til en artikkel.", sub:"Research-agent, NVE-ekspert, publisert artikkel.", clicks:3, manus:[
- "Ofte, oftere enn du kanskje tror, er vi ferdig med denne saken nå. En publisering, ut, ferdig, videre til neste.",
- "Men denne meldingen er ikke sånn. Vi vurderer denne som viktigere, vi må gi publikum mer. Vi velger at denne saken skal vokse, nå til en artikkel.",
- "Det skjer i samme system. Vi får hjelp:",
- "- En kollega tar en telefon til et vitne. Med samtidig redigering går dette rett inn i den nye artikkelen.",
- "- Kanskje et forslag fra research-agenten i Saga kan jobbes med og danne grunnlag for en egen vinkling.",
- "- På Nyhetskanalen har vi fått med en ekspert på telefon. Dette transkriberes direkte, og det å hente inn det hun sier, går som en lek.",
- "Dette er mulig FORDI systemene våre nå henger sammen."],
- poeng:"Breaking-meldingen er ute, og saken har gått på Nyhetskanalen. Nå bygger vi videre i samme story. Klikk: research-agenten finner en tilsynsrapport som kom for tre måneder siden, og som vi ikke har gjort noe med. Klikk: vi henter inn det skredeksperten fra NVE sa som gjest i sendingen vår. Klikk: journalisten velger hva som skal med, og publiserer artikkelen. Ingenting startes på nytt, saken vokser der den allerede bor. Research-agenten skal etter planen være klar ved lansering. Rapporten og sitatet er oppdiktet."},
-
-{who:"R", title:"Én nyhetsmelding gir kart til alle flater.", sub:"Ny kartløsning fra Grafikk. Bredde, så høyde.", clicks:2, manus:[
- "Så vil jeg bruke litt tid på en konkret ny løsning som har imponert meg. Det jeg skal vise nå, er både et konkret steg i ny arbeidsflyt OG et glitrende eksempel på hva som kan skje når vi tegner opp et klart og felles målbilde, og lar folk med ulik kompetanse tenke sammen.",
- "Grafikkavdelingen har snakket tett og godt med oss i Newsroom-prosjektet, for å forstå hvor vi vil.",
- "På helt vilt kort tid har de derfor laget en helt ny motor for å lage grafikk i TV 2. Og de har selvfølgelig laget den på en slik måte at hvilken plattform du skal bruke kart på, er uvesentlig. Kartet er det som er viktig, ikke format eller hvordan det lages.",
- "Tim, Jørgen, Fredrik, Simen, Stian, Per Knut og resten av gjengen har nå laget noe som virker som dette:",
- "Vi tar nå nyhetsmeldingen som er skrevet, og putter den inn i løsningen de har laget. Utkastet kommer umiddelbart. Naturlig språk blir til et kart, med tekstplakat, markører, det du trenger.",
- ">Trykk.",
- "Og som sagt: Kartet fungerer til det du trenger, uavhengig av plattform og format.",
- "Dette er et statisk kart, det er første steg. Vi ønsker oss animasjoner, …",
- "Akkurat nå sitter gjengen og viser denne løsningen frem til eksperter i redaksjonen, og vi vil ha det klart til i vår."],
- poeng:"En gjeng veldig flinke folk i Grafikk har laget en helt ny kartløsning for oss. Vi limer inn nyhetsmeldingen, og løsningen foreslår selv et utkast: hvor punktet skal stå, stikktittel, tittel, undertittel og oversiktskart. Journalisten velger hva som skal brukes. Klikk: kartet i bredde, til tv2.no og TV. Klikk: det samme kartet i høydeformat, til mobil og sosiale medier. Kartet kan publiseres som embed, bilde, video eller til TV. Kartet og flyten er hentet fra en ekte kjøring med eksempelsaken."},
-
-{who:"R", title:"Det som er sendt, blir nye klipp.", sub:"8:34 blir 2:30 og 0:25.", manus:[
- "Vi skal bruke minimalt med tid på gjenbruk.",
- "Når vi sender noe i dag, klipper vi manuelt ut klipp til gjenbruk.",
- "Snart snur vi denne flyten: Vi klipper ikke selv, vi velger og godkjenner. Dette blir en del av arbeidsflyten til våren."],
- poeng:"Uværet har gått på Nyhetskanalen hele dagen. Ett innslag på 8:34 blir varianter på 2:30 og 0:25 som kan brukes i senere sendinger og på Play. Det er ikke helt automatisk: redaksjonen velger og godkjenner. Klippingen er på plass, nå kobles API-et på og vi bygger arbeidsflyten rundt. Blir en del av det nye kjøreplansystemet i 2027."},
-
-{who:"R", title:"Tallene ligger i saken, der du jobber.", sub:"Innsikt på storyen, alle flater samlet.", clicks:1, manus:[
- "Dagen går, og vi lager masse bra innhold, på mange plattformer. I dag må du inn i Looker, Kilkaya og så videre.",
- "Snart: Når brukerne har fått sitt, samler vi innsikt fra alle kilder, og presenterer det i arbeidsverktøyet. Innsikt per publisering. Alle som jobber med saken vår, kan enkelt se hvordan brukerne har tatt imot det vi har laget.",
- "I tillegg vil vi samle innsikt på tvers av storyer, så vi kan se uværssaken opp mot de andre sakene vi jobbet med denne dagen. Slik kan vi evaluere ressursbruken vår og ta bedre beslutninger neste gang."],
- poeng:"Uværsaken er publisert på tv2.no, i Nyhetskanalen, på sosiale medier og på TV 2 Play. I dag ligger tallene for hver flate i hvert sitt verktøy. Klikk: tallene samles på storyen, i én visning. Vi ser hva som virket mens saken fortsatt lever, og tar det med inn i neste prioritering. Tallene er oppdiktet, visningen er en illustrasjon."},
-
-{who:"R", title:"Datadrevet sportsplanlegging", sub:"Terminlista fyller ut kjøreplanen.", clicks:2,
- manus:[
- "Så er det ÉN ting til, som ikke er knyttet til saken vår i dag, men som jeg vil nevne fordi sportsflytene våre også er ekstremt viktige.",
- "Sjur og hans gjeng jobber med en mer datadrevet sportsplanlegging. Det betyr i praksis for eksempel at når vi får terminlisten for Eliteserien, flyter dataene gjennom systemene våre, og mange ting opprettes helt automatisk.",
- "Slik kan folkene våre bruke tiden sin på å skape best mulig innhold, for eksempel i form av innhold i en kjøreplan."],
- poeng:"Samme tanke som for nyhetssaken, brukt på sporten. Vi henter data fra terminlista, for eksempel Eliteserien. Klikk: dataene flyter automatisk videre: story per kamp, opptak knyttet til kampen, event-rundown og teknisk produksjonsplan. Klikk: kjøreplanen populeres. Kampene er eksempler. Det er en stor fordel å starte Eliteserien i det nye systemet."},
-
-{who:"R", title:"Mer tid til journalistikken bare vi kan lage.", sub:"Mindre tid på den alle kan lage.", clicks:2, manus:[
- "Summen av alt dette er at vi skal, fordi vi må, bruke minst mulig tid og krefter på klipping, omskriving, tilpasning og publisering.",
- "NETTOPP for å kunne bruke mest mulig tid på det KUN vi kan lage. For den siste tiden har vist at er det én ting vi virkelig kan, når vi bestemmer oss, så er det å engasjere og samle, gjennom det unike innholdet vårt og den enorme gjennomslagskraften vi har samlet."],
- poeng:"Summen av uværsaken: klippingen, omskrivingen, tilpasningen og publiseringen tar mindre tid. Klikk 1: det redaksjonelle ansvaret ligger fast, samme prinsipp som i de nye KI-retningslinjene. Klikk 2: kvalitet avgjøres hos målgruppene. Overlever til Cecilie: «Hvor står vi, og hvordan kommer vi dit?»"},
-
-{who:"C", title:"God fremdrift, men fortsatt viktige leveranser foran oss.", sub:"Arbeidsflyt, utvikling, opplæring.",
- manus:[
- "Så hvor står vi nå?",
- "Vi har god fremdrift, men er ikke i mål ennå.",
- "9 av 11 kritiske arbeidsflyter er nå tegnet ut.",
- "Vi har også ferdigstilt 32 av 63 utviklingspakker, og 12 er i rute, mens 7 krever ekstra oppfølging.",
- "Samtidig har vi startet forberedelsene til opplæring, med de første superbrukerne på plass.",
- "Vi har altså kommet langt med å definere hvordan vi skal jobbe, men det gjenstår fortsatt en viktig jobb med utvikling, testing og opplæring.",
- "Og det bringer oss over til hva som skal skje fremover."],
- poeng:"Status per 30. november. Neste frister: P1 15. desember (3 av 21), P2 15. januar (0 av 23). Forklar «kritisk» før noen spør: hva er de sju, og hva gjør vi med dem."},
-
-{who:"C", title:"Dette må opplæringen ta høyde for", sub:"Klikk: ny dato for full utrulling, april 2027.", clicks:1, manus:[
- "Vi har jobbet godt sammen med bemanningsplanleggerne for å få til en kontrollert overgang som ikke skaper for høy belastning på organisasjonen. Og det er ganske massivt det vi skal gjennom.",
- "- Det er 450 medarbeidere +++",
- "- I snitt har de 6–10 dager med opplæring og trening i de nye systemene.",
- "- Dette gir oss 2 700 dagsverk ut av ordinær turnus.",
- "Allerede her var redaksjoner og produksjon bekymret, og når muligheten med ski-VM i Falun kom på toppen, flytter vi fra den tentative lanseringsdatoen 16. mars til siste halvdel av april.",
- "Dette handler altså både om hvor lang tidsperiode vi trenger for å gjennomføre opplæring, OG timingen for når det gjøres.",
- "Arbeidet med bemanningskabalen pågår fortsatt og må jobbes ut før vi setter endelig dato."],
- poeng:"Start med grunnene. 450 medarbeidere skal over, med 3–5 dager kurs og 3–5 dager praktisk trening hver, avhengig av rolle. Det er rundt 2 700 dagsverk ut av turnus. Etter at datoen ble satt, kjøpte TV 2 rettighetene til ski-VM i Falun, midt i opplæringsperioden. Klikk: derfor flytter vi. Si det rett ut: full utrulling flyttes fra 16. mars til april 2027. Vi sier april, ikke en bestemt dag."},
-
-{who:"C", title:"Veien til full utrulling i april", sub:"Tidslinje fra januar til april.", manus:[
- "Så det som vil skje over nyttår, er at vi bruker januar og første del av februar på å ferdigstille, E2E-teste og drive opplæring av superbrukere før vi starter opplæringsløpet."],
- poeng:"Januar brukes til finpuss, testing og å forberede opplæringen. Superbrukerne læres opp først, fra januar til midten av februar. Fra februar er det ukentlige kurs for alle redaksjoner, og det fortsetter etter utrullingen. I april begynner vi å planlegge i Newsroom, og superbrukerne støtter kollegaene rundt lanseringen. Bemanningsplanleggerne legger nå kurs- og treningsdager inn i turnusene."},
-
-{who:"R", title:"Det vanskelige, og hvordan vi håndterer det", sub:"Ett spørsmål per klikk.", clicks:6,
- manus:[
- "Det vi skal gjøre her, er ganske ekstremt. For selv om vi …",
- "En stor omstilling organisasjonen vår skal gjennom, og vi er helt avhengige av drahjelp fra dere for å få det til.",
- "Vi jobber for å ta høyde for de utfordringene vi ser, for å være best mulig forberedt og …",
- "Her er noen av aspektene vi jobber med. En liten FAQ."],
- poeng:"Seks klikk, ett spørsmål om gangen. Vi lover ikke at alt er risikofritt. Vi viser at vi vet hva som er vanskelig, og hva vi gjør med det. Det meste eier vi selv. Om redaksjonene er klare, kan bare dere gjøre noe med, og det er neste slide."},
-
-{who:"C", title:"Hva trenger vi fra dere?", sub:"Prioritering, eierskap, oppfølging.", manus:[
- "Hva trenger vi …"],
- poeng:"Tre ting vi trenger fra dere. Samme form som målbildet i starten: tre ord. Vær konkret: hva betyr «prioritering» i januar, februar og mars for en vaktsjef?"},
-
-{who:"R", title:"Vi startet med at dette ikke er et teknologiprosjekt.", sub:"Klikk: «Det er et endringsprosjekt,» Klikk: «og den endringen får vi til sammen.»", clicks:2, manus:[
- "Så dette er ikke et teknologiprosjekt,",
- "det er et endringsprosjekt."],
- poeng:"Lukk sirkelen fra åpningen. Klikk: «Det er et endringsprosjekt,» La det synke inn. Klikk: kameraet flyr opp til toppen, TV 2-flagget plantes, og «og den endringen får vi til sammen.» La flagget vaie et øyeblikk. Takk for oss."},
-
-{who:"B", title:"Gruppeoppgaver", sub:"Finnes i manuset, men ikke i presentasjonsfilen.", manus:[
- "Spm. 1: Husk at dette er fra deg og ditt teams perspektiv."], poeng:""}
+{
+"s": "I",
+"title": "Newsroom",
+"sub": "Tittelslide. Nyheter Bergen, 9. desember 2026.",
+"manus": [
+"Takk for at jeg fikk komme.",
+"Mange av dere har hørt om Newsroom, og noen har sett det i bruk i «God morgen Norge». I dag skal jeg fortelle hvorfor vi gjør det, hvor vi står, og hva det betyr for dere i hverdagen.",
+"Og så skal dere jobbe. To oppgaver, og i den siste skriver dere i Saga selv."
+],
+"poeng": "Kort. Navn og rolle holder: leder Newsroom."
+},
+{
+"s": "I",
+"title": "Dagen",
+"sub": "Agenda fra 10.30 til 12.30.",
+"manus": [
+"Planen er enkel. Rundt 40 minutter fra meg: hva endringen er, hvor vi står, hvordan det ser ut for én sak, og ordene dere kommer til å bruke i Saga.",
+"Så en oppgave på deres egne dagslister, en kort pause, og til slutt Kampen om Bryggen. Mer om den senere.",
+"Vi er ferdige halv ett.",
+">Overgang.",
+"Det er nok mange som tenker at Newsroom er et nytt system. At vi bytter ut iNews med Saga, og så er vi ferdige.",
+"Vel, det er ikke så enkelt. For …"
+],
+"poeng": "Ikke les opp lista. Pek på de to oppgavene, det er dem de skal glede seg til."
+},
+{
+"s": "I",
+"title": "Dette er ikke et teknologiprosjekt.",
+"sub": "Klikk: «Det er et endringsprosjekt.»",
+"manus": [
+"For dette er ikke et teknologiprosjekt.",
+">Pause, klikk.",
+"Det er et endringsprosjekt.",
+"Vi bytter systemer, ja. Men det vi egentlig holder på med, er å endre hvordan vi jobber: hvordan vi planlegger, produserer, publiserer og lærer.",
+"Selvfølgelig er det viktig at teknologien virker, men det er bare en basis. Det alle de flinke folkene i dette prosjektet jobber med, er endring.",
+"Det er det vi skal snakke om i dag."
+],
+"poeng": "Si første linje og la den stå et øyeblikk. Dette er budskapet for hele innlegget, og du lukker sirkelen med det helt til slutt.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "Dette skal Newsroom gi oss",
+"sub": "Enklere, samlet, lønnsom.",
+"manus": [
+"Markedet og teknologien endrer seg raskere enn noen gang, og vi trenger mer fart og fleksibilitet for å henge med.",
+"Så hvilken endring er det vi prøver å få til i Newsroom?",
+"Overordnet er det tre ting:",
+"- Enklere",
+"- Samlet",
+"- og som i sum gir bedre lønnsomhet for TV 2."
+],
+"poeng": "Målbildet i tre ord. Ikke bruk tid her. Knytt det til strategien de har hørt om på seminaret."
+},
+{
+"s": "I",
+"title": "17. august: «God morgen Norge» var først ut.",
+"sub": "Første sending fra den nye plattformen.",
+"manus": [
+"Og vi er allerede godt i gang.",
+"«God morgen Norge» gikk på lufta fra den nye plattformen 17. august, så vi vet at den virker.",
+"Tilbakemeldingene har vært veldig gode.",
+"Vi lanserer nye ting fortløpende og tester dem i GMN. Vi får tilbakemeldinger, justerer, og sørger for at alt er klart til den store utrullingen.",
+">Anekdote hvis det passer: frustrasjonen da vi måtte rulle tilbake."
+],
+"poeng": "Endringen er allerede i gang. Vi har gjort det før, og det gikk bra. Det vi lærte i GMN, tar vi med oss når alle skal over."
+},
+{
+"s": "I",
+"title": "Først: alle over i 2027.",
+"sub": "Klikk: «Så: målbildet i 2028.» Stien i landskapet.",
+"manus": [
+"Vi har altså vært live med GMN siden august.",
+"Nå, 9. desember, er vi midt i oppoverbakken, med mye arbeid foran oss før neste store milepæl: full utrulling i 2027.",
+">Klikk.",
+"Etter det tar vi i bruk mulighetene som åpner seg, og jobber videre mot det langsiktige målbildet i 2028."
+],
+"poeng": "Stien går fra 17. august, forbi «9. desember, her er vi nå», opp til første topp: full utrulling i 2027. Ikke si måneden her, den kommer senere. Utrullingen er ikke målstreken, den er der endringen begynner for alvor.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "I dag går én sak gjennom en hinderløype av systemer.",
+"sub": "Klikk: «Og i hvert system lever saken sitt eget liv.»",
+"manus": [
+"Det finnes store strategiske grunner til at vi gjør dette. Men det har også en veldig konkret og hverdagslig side, og den kjenner dere bedre enn noen.",
+"Å lage journalistikk i TV 2 er ikke en strømlinjeformet prosess. Det krever kunnskap om en rekke ulike systemer, verktøy og arbeidsflyter, og om hvordan de henger sammen.",
+"Det vi publiserer gjennom en kjøreplan, har TEKNISK SETT ingenting med det vi publiserer på sosiale medier å gjøre. Eller på tv2.no.",
+">Klikk.",
+"Derfor lever sakene ulike liv i ulike systemer. Et innslag som heter UværVestland i kjøreplanen, har teknisk sett ingenting med artikkelen «Kraftig uvær stenger veier» å gjøre.",
+"Praktisk sett henger de ofte sammen, fordi vi har så flinke folk som samarbeider godt. Men det er TIL TROSS for systemene våre, ikke takket være dem.",
+"DET vil vi endre.",
+"Nå går vi over i en verden som er mer som dette:"
+],
+"poeng": "La streken gå ferdig før du klikker. Navnene i boksene er oppdiktet, men alle kjenner igjen mønsteret.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "Fra flaten først til saken først",
+"sub": "Én story i Saga, versjonert til alle flater.",
+"manus": [
+"En verden der vi jobber storysentrisk.",
+"Hva betyr det? Enkelt sagt at vi kan konsentrere oss om saken og innholdet, og få hjelp på veien ut på én eller flere plattformer.",
+"Vi setter oss ikke ned i system X for å skrive sak og system Y for å lage TV. Vi jobber i samme system, og bruker teknologi på smarte måter for å støtte oss.",
+"Det handler ikke bare om versjonering, at en video kan bli en artikkel og så videre. Det er mye mer:",
+"- Vi kan planlegge store eventer og enkle bestillinger på tvers, og bruke kreftene smartere.",
+"- Vi kan samle innsikt fra alle plattformer, og justere innholdet etter strategien.",
+"- Vi kan skreddersy arbeidsflyter og lage nye støtteverktøy underveis.",
+"Om litt skal dere få se hva det betyr for én sak."
+],
+"poeng": "«Kraftig uvær på Vestlandet» er eksempelsaken vi følger gjennom resten av innlegget."
+},
+{
+"s": "I",
+"title": "Alt vi trenger for å lage det vi lager hver dag, skiftes ut.",
+"sub": "«Ikke ett system. Mange, og alt må virke sammen.» Klikk: ny plattform med Saga, Mimir og Premiere Pro.",
+"manus": [
+"Alt dette er viktig. Men når vi lager TV, er den grunnleggende plattformen helt avgjørende.",
+"iNews skal takke for seg etter mange års tro tjeneste. Ardome og RIO, det samme.",
+">Klikk.",
+"Inn kommer Saga, Mimir og Premiere. Og det er ikke ett system, det er mange, og alt må virke sammen.",
+"Dette er bunnplanken, og takket være GMN vet vi at det virker.",
+"Det viktige er at dette ikke bare er et nytt design på en kjøreplan. Det som skjer under panseret, er det sentrale.",
+"Vi gjør det fordi gamle systemer går ut på dato, og fordi vi trenger en plattform som er lett å bruke, lett å endre og lett å finne på ting med."
+],
+"poeng": "Bunnplanken. Ikke bare iNews ut og Saga inn, men mange systemer som må virke sammen.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "Endringen skjer på fire områder samtidig.",
+"sub": "Ett område per klikk.",
+"manus": [
+"Den nye plattformen åpner for å jobbe på helt nye måter.",
+"Vi har samlet det i fire områder der vi skal skape reell endring:",
+"- Én felles produksjonsflyt",
+"- raskere publisering på tvers",
+"- mindre rutinearbeid gjennom automatisering",
+"- mer innsiktsdrevet styring",
+"Veldig mange på tvers av TV 2 bidrar med helt kritiske leveranser her. Men vi har gjort ett grep litt annerledes:"
+],
+"poeng": "Klikk deg gjennom områdene, ett for ett. Vi skal ikke tulle med hastigheten, vi er Norges beste på breaking og det skal vi styrke. Vi automatiserer rutinearbeid så kreftene går til det journalistene våre kan best.",
+"clicks": 4
+},
+{
+"s": "I",
+"title": "De som kjenner den redaksjonelle hverdagen, skaper løsningene sammen med fagmiljøene.",
+"sub": "Mission teams: nyhetsdesk, lineære nyhetsprodukter, faggrupper, sportsevent og innsikt.",
+"manus": [
+"Skal vi lykkes, må de som kjenner den redaksjonelle hverdagen, skape løsningene SAMMEN med fagmiljøene som muliggjør dem.",
+"Derfor har vi fem tverrfaglige mission teams, med folk fra redaksjon, produksjon, teknologi, produkt, design og innsikt.",
+"De kartlegger hvordan vi jobber i dag, og lager nye og bedre arbeidsflyter sammen med redaksjonene.",
+"Og viktigst for dere: dette er folkene dere kan ringe. Jeg sitter selv i faggrupper."
+],
+"poeng": "30 sekunder. Mission teamene er bindeledd mellom utvikling og brukere, og blir sentrale i opplæringen og oppfølgingen etter lansering."
+},
+{
+"s": "I",
+"title": "God fremdrift, men fortsatt viktige leveranser foran oss.",
+"sub": "Arbeidsflyt 10/11, utvikling 32/64, opplæring 16/20.",
+"manus": [
+"Så hvor står vi?",
+"Vi har god fremdrift, men vi er ikke i mål.",
+"- 10 av 11 av de mest kritiske arbeidsflytene har utkast klart. De vanskeligste tar vi først.",
+"- Neste frister: 20 flyter til 15. desember, der 5 er klare, og 23 til 15. januar.",
+"- 32 av 64 utviklingspakker er ferdige. 14 er i rute, 5 krever ekstra oppfølging, og ingen er blokkert.",
+"- 16 av 20 superbrukere er identifisert og lært opp.",
+"Vi har kommet langt med å bestemme hvordan vi skal jobbe. Nå gjenstår utvikling, testing og opplæring."
+],
+"poeng": "Hold det kort, journalistene bryr seg mest om hva det betyr for dem. Forklar «kritisk» hvis noen spør: pakker som trenger ekstra oppfølging for å nå fristen. Superbrukertallet er foreløpig."
+},
+{
+"s": "I",
+"title": "Opplæringen i tall",
+"sub": "450 medarbeidere, 6–10 dager, 2 700 dagsverk. Klikk: ny dato, april 2027.",
+"manus": [
+"Vi har jobbet tett med bemanningsplanleggerne for å få til en kontrollert overgang som ikke blir for tung for organisasjonen. Og det er ganske massivt:",
+"- 450 medarbeidere skal over.",
+"- Hver av dem får 6–10 dager opplæring og trening i de nye systemene.",
+"- Det blir rundt 2 700 dagsverk ut av ordinær turnus.",
+"Allerede der var redaksjoner og produksjon bekymret. Så kom ski-VM i Falun på toppen, midt i opplæringsperioden.",
+">Klikk.",
+"Derfor flyttet vi full utrulling fra 16. mars til april 2027. Mange av dere har hørt det, men nå vet dere hvorfor.",
+"Vi sier april, ikke en bestemt dag."
+],
+"poeng": "3–5 dager kurs og 3–5 dager praktisk trening, avhengig av rolle. Rettighetene til ski-VM ble kjøpt etter at datoen var satt.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "Veien til full utrulling i april",
+"sub": "Tidslinje fra januar til april.",
+"manus": [
+"Over nyttår bruker vi januar og første del av februar på å ferdigstille, teste ende til ende og lære opp superbrukerne.",
+"Fra februar er det ukentlige kurs for alle redaksjoner, og det fortsetter etter utrullingen.",
+"I april begynner vi å planlegge i Newsroom, og superbrukerne er der for å støtte dere."
+],
+"poeng": "Bemanningsplanleggerne legger nå kurs- og treningsdager inn i turnusene."
+},
+{
+"s": "I",
+"title": "Hva treffer dere og redaksjonene nå?",
+"sub": "Opplæring, superbrukere, spør oss.",
+"manus": [
+"Så hva betyr dette for dere?",
+"- Opplæring: 6–10 dager, med kurs og praktisk trening tilpasset rollen din. Det legges inn i turnusen, så du skal ikke måtte finne tiden selv.",
+"- Superbrukere: kollegaer som lærer først, og som er rundt dere før, under og etter lanseringen.",
+"- Spør oss: spørsmål kan dere ta med meg, superbrukerne eller mission teamene allerede nå.",
+"Og om en time får dere prøve noe av det selv.",
+"Men først: hvordan ser dette ut for én sak?"
+],
+"poeng": "Dette er det de egentlig lurer på. Ta deg tid her, og ta gjerne et spørsmål."
+},
+{
+"s": "I",
+"title": "Slik ser endringen ut for én sak.",
+"sub": "Eksempel: kraftig uvær på Vestlandet. Oppdage, publisere, demo, gjenbruke, lære.",
+"manus": [
+"Nå skal dere få følge en sak fra den bare er en liten bit informasjon et sted der ute, til en av journalistene våre fanger den opp.",
+"Den går gjennom hele det redaksjonelle kretsløpet: bearbeiding, publisering, og helt til vi henter tilbake lærdom om det vi publiserte.",
+"Underveis får dere se mye av det de dyktige folkene i prosjektet har jobbet fram de siste månedene.",
+"Heng med!"
+],
+"poeng": "Saken er et eksempel, ikke en ekte hendelse. Flere av stoppene er KI-forsterkninger som allerede virker."
+},
+{
+"s": "I",
+"title": "Alle kildene samlet. Det som haster, øverst.",
+"sub": "Felles breaking-dashbord.",
+"manus": [
+"Vi sitter på breakingdesken, og her lyser det opp et varsel. Vi får hjelp til å se hva som er viktig å ta tak i.",
+"I dag sitter breakingjournalisten med en haug nettleservinduer, innbokser og så videre, og må hente hver bit informasjon manuelt inn i et system for publisering.",
+"Nå samles informasjonen i ett dashbord. Det er pent, det er fleksibelt, og du kan ta tak i det du vil jobbe videre med med én gang, for du er allerede i systemet.",
+"Nina og gjengen hennes har bare detaljer igjen før dette er på plass for tekst. Video er neste.",
+">Klikk.",
+"Her på denne fiktive vakten tar vi tak i det kraftige uværet. Tenkte det skulle passe, men Bergen overrasker. Vi lager en story."
+],
+"poeng": "Dashbordet er en illustrasjon, og meldingene er oppdiktet. Alt vi utvikler nå, prøver vi først i produksjon hos GMN.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "Skrevet én gang. Publisert på nett og i sending.",
+"sub": "Breaking, push, ticker og kjøreplan fra samme story.",
+"manus": [
+"Dette er nå en liten bit tekst. Vi skriver en kjapp nyhetsmelding til det produktet der vi må være raskest: tv2.no.",
+"I den gamle verden er jobben din ferdig nå. Men ikke i den nye.",
+">Klikk.",
+"Under panseret starter arbeidet med én gang. Den samme meldingen blir push, ticker og en instans i kjøreplanen til Nyhetskanalen, uten å skrives på nytt.",
+"Alt er kontrollert av oss. Teknologien gir forslag og utkast, vi verifiserer, godkjenner og publiserer."
+],
+"poeng": "Dette er arbeidsflyter mission teamene Nyhetsdesk og Lineære bygger nå.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "Den korte meldingen vokser til en artikkel.",
+"sub": "Vitne, research-agent, NVE-ekspert, publisert artikkel.",
+"manus": [
+"Ofte, oftere enn du kanskje tror, er vi ferdige med saken nå. Én publisering, ut, ferdig, videre.",
+"Men denne er ikke sånn. Publikum skal få mer, så vi velger at saken skal vokse til en artikkel. Det skjer i samme system, og vi får hjelp:",
+">Klikk.",
+"En kollega ringer et vitne. Med samtidig redigering går det rett inn i den nye artikkelen. Merk dere den. Det skal dere prøve selv om en time.",
+">Klikk.",
+"Research-agenten i Saga foreslår en tilsynsrapport vi kan verifisere og bruke.",
+">Klikk.",
+"På Nyhetskanalen har vi hatt en ekspert på telefon. Det transkriberes direkte, så å hente inn det hun sa, går som en lek.",
+">Klikk.",
+"Journalisten velger og publiserer. Dette er mulig FORDI systemene våre nå henger sammen."
+],
+"poeng": "Vitnet, rapporten og sitatet er oppdiktet. Research-agenten skal etter planen være klar ved lansering.",
+"clicks": 4
+},
+{
+"s": "I",
+"title": "Én nyhetsmelding gir kart til alle flater.",
+"sub": "Ny kartløsning fra Grafikk. Bredde, så høyde.",
+"manus": [
+"Så vil jeg bruke litt tid på en ny løsning som har imponert meg. Den er både et steg i den nye arbeidsflyten og et glitrende eksempel på hva som skjer når folk med ulik kompetanse tenker sammen mot et felles mål.",
+"Grafikk har på vilt kort tid laget en helt ny motor for kart i TV 2. Den er laget slik at plattformen er uvesentlig. Kartet er det viktige, ikke formatet.",
+"Tim, Jørgen, Fredrik, Simen, Stian, Per Knut og resten av gjengen har laget dette:",
+"Vi tar nyhetsmeldingen og putter den inn i løsningen. Utkastet kommer med én gang. Naturlig språk blir til et kart, med tekstplakat, markører og det du trenger.",
+">Klikk: bredde.",
+"Kartet i bredde, til tv2.no og TV.",
+">Klikk: høyde.",
+"Og det samme kartet i høydeformat, til mobil og sosiale medier.",
+"Dette er første steg, med statiske kart. Gjengen viser det fram til eksperter i redaksjonen nå, og vi vil ha det klart til i vår."
+],
+"poeng": "Kartet og flyten er hentet fra en ekte kjøring med eksempelsaken.",
+"clicks": 2
+},
+{
+"s": "I",
+"title": "Det som er sendt, blir nye klipp.",
+"sub": "8:34 blir 2:30 og 0:25.",
+"manus": [
+"Vi bruker lite tid på gjenbruk.",
+"Når vi sender noe i dag, klipper vi ut klipp til gjenbruk for hånd.",
+"Snart snur vi den flyten: vi klipper ikke selv, vi velger og godkjenner. Det blir en del av arbeidsflyten til våren."
+],
+"poeng": "Det er ikke helt automatisk: redaksjonen velger og godkjenner. Blir en del av det nye kjøreplansystemet i 2027."
+},
+{
+"s": "I",
+"title": "Tallene ligger i saken, der du jobber.",
+"sub": "Innsikt på storyen, alle flater samlet.",
+"manus": [
+"Dagen går, og vi lager masse bra innhold på mange plattformer. I dag må du inn i Looker, Kilkaya og flere andre verktøy for å se hvordan det gikk.",
+">Klikk.",
+"Snart samler vi innsikten fra alle kildene og viser den i arbeidsverktøyet, per publisering. Alle som jobber med saken, ser hvordan publikum tok imot det vi laget.",
+">Klikk.",
+"Og vi samler innsikt på tvers av storyer, så vi kan se uværssaken opp mot de andre sakene den dagen, og ta bedre beslutninger neste gang."
+],
+"poeng": "Tallene er oppdiktet, visningen er en illustrasjon.",
+"clicks": 2
+},
+{
+"s": "I",
+"title": "Mer tid til journalistikken bare vi kan lage.",
+"sub": "Klikk: ansvaret flytter seg ikke.",
+"manus": [
+"Summen av alt dette er at vi skal, fordi vi må, bruke minst mulig tid og krefter på klipping, omskriving, tilpasning og publisering.",
+"NETTOPP for å kunne bruke mest mulig tid på det BARE vi kan lage. For er det én ting vi virkelig kan når vi bestemmer oss, så er det å engasjere og samle, med det unike innholdet vårt og den enorme gjennomslagskraften vi har.",
+">Klikk.",
+"Og ansvaret flytter seg ikke. Journalistisk kvalitet, faktakontroll og redaksjonelt ansvar ligger fast, også når KI gjør jobben.",
+">Overgang.",
+"Så hvordan ser dette ut når dere sitter i Saga? Da må vi snakke om noen ord."
+],
+"poeng": "Samme prinsipp som i de nye KI-retningslinjene.",
+"clicks": 1
+},
+{
+"s": "I",
+"title": "Ni ord du kommer til å bruke hver dag.",
+"sub": "«Ja, de er på engelsk. Du blir vant til det.» Saken, arbeidet, oversikten.",
+"manus": [
+"Dere har hørt ordet storysentrisk mange ganger. Nå skal dere få ordene som gjør det konkret.",
+"Og ja, de er på engelsk. Dere blir vant til det.",
+"Vi tar dem i tre lag:",
+"- Saken: Story, Instance, Status.",
+"- Arbeidet: Planning Item, Task, Rundown.",
+"- Oversikten: Team, Space, Topic.",
+"Det siste laget er det dere trenger i oppgaven etterpå."
+],
+"poeng": "Ta engelsken med et smil."
+},
+{
+"s": "I",
+"title": "Lag 1: Story, Instance, Status",
+"sub": "Klikk: Instance. Klikk: Status.",
+"manus": [
+"Vi tar samme sak som i stad.",
+"Story er saken i sentrum. Der samles alt arbeidet: research, notater, utkast, metadata og medier. Når noe skjer, starter du med en story, og alle som jobber med saken, ser det samme.",
+">Klikk: Instance.",
+"Fra den samme storyen lager vi det vi faktisk publiserer: breaking-melding og artikkel på tv2.no, melding på Nyhetskanalen, VB i 21-nyhetene og Kort Fortalt på TV 2 Play.",
+"Hver instans har sitt eget manus, men arver alt fra storyen. Du skriver ikke breaking-meldingen på nytt, du lager en ny instans. Dette er den store endringen.",
+">Klikk: Status.",
+"Status sitter på hver instans, ikke på storyen. Breaking-meldingen kan være publisert mens artikkelen venter på godkjenning og VB-en er under arbeid.",
+"Vaktsjef, reportasjeleder, utgavesjef og alle andre ser med én gang hva som trenger handling, uten å spørre i Slack."
+],
+"poeng": "Statusnavnene er ikke endelige.",
+"clicks": 2
+},
+{
+"s": "I",
+"title": "Lag 2: Planning Item, Task, Rundown",
+"sub": "Klikk: Task. Klikk: Rundown.",
+"manus": [
+"Andre lag: arbeidet som må gjøres for å lage leveransene.",
+"Planning Item er det som må skje på et bestemt tidspunkt: intervjuet med NVE klokka 14, droneopptaket klokka 16, liven fra Bryggen med LiveU klokka 18.30.",
+"Det som har klokkeslett og varighet, havner i planleggingsoversiktene, koblet til saken.",
+">Klikk: Task.",
+"Task er det som skal gjøres, men som ikke trenger et klokkeslett: sende påsynsfil til kilden, verifisere video, navnesuper.",
+"Små og store oppgaver som tildeles den enkelte. Noen er standard, andre er spesifikke for saken.",
+"Tommelfingerregel: trenger det en tidsluke i planen? Da er det et Planning Item. Ellers er det en task.",
+">Klikk: Rundown.",
+"Rundown er kjøreplanen dere kjenner. Det nye er at innslaget om uværet er en instans fra storyen, så det kan havne i alle kjøreplaner der det trengs, uten å lages på nytt.",
+"Ready er klart til sending. Preparing ligger nederst og må fortsatt ferdigstilles."
+],
+"poeng": "Si tommelfingerregelen høyt. Initialene på tasks er oppdiktet.",
+"clicks": 2
+},
+{
+"s": "I",
+"title": "Lag 3: Team, Space, Topic",
+"sub": "Klikk: Space. Klikk: Topic.",
+"manus": [
+"Tredje lag, og det dere skal bruke om litt.",
+"Team eier sakene. Her er Nyheter Bergen, med uværet som førsteprioritet. Alle i avdelingen, lederne og utgavesjefen ser hva som kommer fra teamet, og teamet styrer hvem som får sakene tildelt og hvem som får varsler.",
+">Klikk: Space.",
+"Hvert team får sitt eget space, der alt teamet jobber med blir systematisert:",
+"- Pitcher: ideer som ennå ikke er bestemt.",
+"- Stories: det vi har bestemt å jobbe med.",
+"- Planning Items: det som skal skje i dag.",
+"Nyheter Bergen ser i ett bilde hva som er pitchet, hva som er bestemt, og hva som skal skje.",
+">Klikk: Topic.",
+"Topic sier hva saken handler om, og går på tvers av teamene. Under «Ekstremvær» ligger saker fra fire ulike team.",
+"Det er dette som gjør at vi ser på tvers. Og det er akkurat det dere skal lete etter nå."
+],
+"poeng": "Bergen-sakene er hentet fra dagslistene deres, de andre er oppdiktet.",
+"clicks": 2
+},
+{
+"s": "I",
+"title": "Viktige begreper i Saga",
+"sub": "Alle ni samlet.",
+"manus": [
+"Her er alle ni samlet. Dere trenger ikke huske alt i dag, dere kommer til å bruke dem hver dag.",
+"Lenkene til Confluence legger jeg ut på Slack etterpå.",
+">Overgang.",
+"Nå skal dere bruke dette på noe dere kjenner godt: deres egne dagslister."
+],
+"poeng": "Ikke les alle ni. Pek på de tre lagene. Her bør klokka være rundt 11.10."
+},
+{
+"s": "O1",
+"title": "Samme sak. To navn. To lister.",
+"sub": "Krepsefiskeren og Julekreps. Klikk: «Listene viser ikke at dette er samme sak.»",
+"manus": [
+"Hver dag poster avdelingslederne dagslister i Slack. Her er to fra fredag.",
+"Landslaget skriver om «Krepsefiskeren» på kaia i Ålesund, og ber om hjelp til klipping på desk.",
+"Samme dag har Bergen «Julekreps»: Hanne-Therése klipper sistesak-VB om krepsehandleren på kaia i Ålesund.",
+"Samme mann, samme sak. Landslaget filmer, Bergen klipper.",
+">Klikk.",
+"Men listene viser ikke at dette er samme sak. Det må du bare vite.",
+"Linjen i Slack er bare tekst, den er ikke koblet til noe. I Saga ville det vært én story, og begge ville sett den.",
+"Nå skal dere finne flere saker som henger sammen på tvers av listene."
+],
+"poeng": "Ikke si noe om hva folk visste eller ikke visste i de andre eksemplene. Poenget er at systemet ikke viser det.",
+"clicks": 1
+},
+{
+"s": "O1",
+"title": "Finn sakene som med fordel kunne vært én story.",
+"sub": "Finn, samle, gevinst. Klikk: 20 minutter.",
+"manus": [
+">Del ut A3-arkene, ett sett per gruppe. Gruppene er de samme som i duellen og står på slide 31.",
+"Dere får dagslistene fra torsdag 3. og fredag 4. desember. Fordel avdelingene mellom dere, så rekker dere alt.",
+"- Finn: marker linjer i ulike lister som handler om samme sak eller samme tema, og tegn streker.",
+"- Samle: hva ville storyen hett i Saga? Hvilket topic? Hvilket team eier den?",
+"- Gevinst: hva kunne vært gjort annerledes hvis alle så det samme?",
+"Send gruppens beste funn til meg på Slack. Dere har 20 minutter.",
+">Klikk: klokka starter. Går du tilbake, nullstilles den.",
+">Gå rundt. Står en gruppe fast: hint om Posten, hvit jul eller brukte julegaver.",
+">Når tiden er ute: la to–tre grupper fortelle sitt beste funn.",
+">Har ingen funnet Kirkens SOS: Nyhetskompaniet hadde den på QL torsdag, og fredag skrev Mylie i Bergen nettsak om det samme.",
+">Hvis det er tid: månedskortene i Bergen og togspesialen på desken. Og Slack-kanaler som #nyh-skattelistene, et Topic laget for hånd.",
+">Samle inn arkene. Ferdig 11.30."
+],
+"poeng": "Fasiten har du på papir. Ambulansesaken i fasiten hopper du over.",
+"clicks": 1
+},
+{
+"s": "P",
+"title": "Pause",
+"sub": "10 minutter. Gruppene står på sliden.",
+"manus": [
+"Ti minutters pause.",
+"Før dere går: logg inn i Saga, og sett dere sammen med gruppen deres. Da er vi klare når vi starter igjen klokka 11.40.",
+">Legg ut rollekortene, ett ark per gruppe.",
+">Gi Beathe og Lea kildekortene, og sjekk at de har lest dem.",
+">Sjekk at Saga og editoren virker på et par maskiner."
+],
+"poeng": "Gruppe 3 har Siren, gruppe 4 har Tiril."
+},
+{
+"s": "O2",
+"title": "Samskrivingsduellen – Kampen om Bryggen",
+"sub": "Skriv samtidig, gå og spør, følg med.",
+"manus": [
+"Nå får dere prøve noe redaksjonen har ønsket seg i mange, mange år: å skrive i samme artikkel samtidig.",
+"Husk kollegaen som ringte vitnet og skrev rett inn i artikkelen om uværet. Nå er det dere.",
+"- Alle i gruppen skriver i samme artikkel, og dere ser hvor de andre er.",
+"- Tre kilder står i rommet. Gå bort, spør, og skriv svaret rett inn.",
+"- Saken utvikler seg mens dere skriver.",
+"Saken er en oppfølging av uværssaken. Alt er oppdiktet."
+],
+"poeng": "Her bør klokka være rundt 11.40."
+},
+{
+"s": "O2",
+"title": "Bli enige om rollene på ett minutt.",
+"sub": "Breaking-journalist, reportasjeleder, reporter.",
+"manus": [
+"Kortene ligger på bordet.",
+"- Breaking-journalisten oppretter storyen og artikkelen, skriver de første linjene, legger til de andre, og eier tittel, ingress og rekkefølge.",
+"- Reportasjelederen bestemmer hvem som går til hvilken kilde, skriver bakgrunnen selv og sjekker tall og klokkeslett.",
+"- Reporterne henter stoffet og skriver det rett inn i artikkelen.",
+"Det viktigste: ikke send sitater til breaking-journalisten. Skriv dem inn selv. Det er hele poenget.",
+">Gruppe 1 har tre reportere."
+],
+"poeng": ""
+},
+{
+"s": "O2",
+"title": "Tre kilder i rommet.",
+"sub": "Randi (Beathe), Ingrid (Lea), Tor Andre (deg).",
+"manus": [
+"Tre kilder er i rommet:",
+"- Randi Strømsnes, butikkeier på Bryggen. Det er Beathe.",
+"- Ingrid Solheim, vakthavende meteorolog. Det er Lea.",
+"- Tor Andre Hjelmeland, beredskapssjef i kommunen. Det er meg.",
+">Pek på hvor Beathe og Lea står.",
+"Maks to minutter per gruppe. Står det kø, venter dere. Kildene svarer bare på det dere spør om.",
+"Et lite tips: gode spørsmål gir bedre svar. Og kildene er ikke alltid enige med hverandre."
+],
+"poeng": ""
+},
+{
+"s": "O2",
+"title": "Stormflo truer Bryggen i kveld",
+"sub": "Byråmelding. Klikk: 25 minutter. Klikk: inject 1. Klikk: inject 2.",
+"manus": [
+">Les byråmeldingen høyt.",
+"Klokka er 17.45. Meteorologisk institutt varsler stormflo i Bergen i kveld, med topp rundt 22.30. Kommunen setter opp flomvern på Bryggen.",
+"Breaking-journalister: opprett storyen nå. Dere har 25 minutter.",
+">Klikk: klokka starter, rundt 11.45.",
+">Inject 1 når klokka viser rundt 13:00, ca. 11.57. Klikk og les høyt, du er beredskapssjefen:",
+"«Bergen kommune ber alle butikker på Bryggen stenge klokken 19. Vi trenger frivillige til å fylle sandsekker. Møt opp på Torget klokken 18.30.»",
+">Inject 2 når klokka viser rundt 5:00, ca. 12.05. Klikk og si det høyt:",
+"«Meteorologisk institutt oppgraderer farevarselet for stormflo i Bergen til rødt.» Tittel og ingress må skrives om nå!",
+">Ikke gå tilbake på denne sliden, da nullstilles klokka. Stopp ca. 12.10."
+],
+"poeng": "",
+"clicks": 3,
+"card": {
+"title": "Din rolle: beredskapssjef Tor Andre Hjelmeland",
+"lines": [
+"Kort og formell, litt presset.",
+"Flomvern settes opp på Bryggen fra kl. 18.",
+"1 500 sandsekker kjøres ut nå.",
+"Bryggen stenges for biltrafikk fra kl. 20.",
+"Du sier toppen kommer «rundt elleve». Det er feil, riktig er 22.30.",
+"Før inject 1: «Vi vurderer flere tiltak.» Etter inject 1 kan du bekrefte detaljene.",
+"Hemmelighet, bare hvis noen spør om flomvernet dekker hele Bryggen: «Nei. Vi har elementer nok til omtrent halve fronten.»",
+"Gullsitat: «Vi har nok sandsekker. Vi har ikke nok hender.»"
+]
+}
+},
+{
+"s": "O2",
+"title": "Stopp. Hendene vekk fra tastaturet.",
+"sub": "Klikk: tre spørsmål til refleksjon.",
+"manus": [
+"Stopp. Hendene vekk fra tastaturet.",
+">Vis én eller to artikler på skjermen.",
+"Hvem fikk med at vannet bare nådde dørterskelen? At toppen kommer 22.30 og ikke 23? At flomvernet bare dekker halve fronten?",
+">Klikk: tre spørsmål.",
+"- Hva var annerledes med å skrive samtidig?",
+"- Hvor ble det trangt eller rotete?",
+"- Hvordan ville dere løst den samme saken i dag?",
+">Kåring her hvis det er tid.",
+"Vi startet med at dette ikke er et teknologiprosjekt. Det er et endringsprosjekt. Og den endringen får vi bare til sammen, akkurat sånn som dere gjorde nå.",
+"Takk for i dag."
+],
+"poeng": "Avslutt muntlig. Ferdig 12.30.",
+"clicks": 1
+}
 ];
 
-const NAMES = {R:"Ronald", C:"Cecilie", B:"Begge"};
-const COLORS = {R:"var(--ronald)", C:"var(--cecilie)", B:"var(--begge)"};
+const SEC = {
+  I:  {name:"Innlegg", time:"10.30–11.10", c:"var(--innlegg)"},
+  O1: {name:"Oppgave 1", time:"11.10–11.30", c:"var(--oppg1)"},
+  P:  {name:"Pause", time:"11.30–11.40", c:"var(--pause)"},
+  O2: {name:"Kampen om Bryggen", time:"11.40–12.30", c:"var(--oppg2)"}
+};
 const N = SLIDES.length;
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -396,25 +743,25 @@ const track = $("track");
 SLIDES.forEach((s,i) => {
   const el = document.createElement("section");
   el.className = "slide";
-  el.style.setProperty("--who", COLORS[s.who]);
+  el.style.setProperty("--who", SEC[s.s].c);
   const nx = SLIDES[i+1];
-  const handover = nx && nx.who !== s.who;
+  const handover = nx && nx.s !== s.s;
   const clicks = s.clicks ? `<span class="clicks">${s.clicks} klikk</span>` : "";
   const hasManus = s.manus.length > 0;
+  const card = s.card ? `<div class="rolecard"><h3>${esc(s.card.title)}</h3><ul>${s.card.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul></div>` : "";
   el.innerHTML = `<div class="inner">
     <div class="screen">
       <div class="lbl"><span>På skjermen</span>${clicks}</div>
       <h2>${esc(s.title)}</h2>
       ${s.sub ? `<p>${esc(s.sub)}</p>` : ""}
     </div>
-    ${hasManus ? `<div class="manus">${renderManus(s.manus)}</div>` : `<p class="empty">Ingen manus på denne. Stikkord fra presentasjonen:</p>`}
-    ${s.poeng ? (hasManus
-        ? `<details class="poeng"><summary>Stikkord fra presentasjonen</summary><div class="txt">${esc(s.poeng)}</div></details>`
-        : `<div class="manus"><p>${esc(s.poeng)}</p></div>`) : ""}
-    ${nx ? `<div class="next${handover?" handover":""}" style="--nx:${COLORS[nx.who]}">
-        <div class="lbl">${handover ? `Neste: ${NAMES[nx.who]} tar over` : `Neste`}</div>
+    ${hasManus ? `<div class="manus">${renderManus(s.manus)}</div>` : `<p class="empty">Ingen manus på denne.</p>`}
+    ${card}
+    ${s.poeng ? `<details class="poeng"><summary>Stikkord</summary><div class="txt">${esc(s.poeng)}</div></details>` : ""}
+    ${nx ? `<div class="next${handover?" handover":""}" style="--nx:${SEC[nx.s].c}">
+        <div class="lbl">${handover ? `Neste: ${SEC[nx.s].name} starter, ${SEC[nx.s].time.split("–")[0]}` : `Neste`}</div>
         <div class="t">${i+2}. ${esc(nx.title)}</div></div>`
-      : `<div class="next"><div class="lbl">Siste slide</div><div class="t">Takk for oss.</div></div>`}
+      : `<div class="next"><div class="lbl">Siste slide</div><div class="t">Takk for i dag.</div></div>`}
   </div>`;
   track.appendChild(el);
 });
@@ -422,10 +769,10 @@ SLIDES.forEach((s,i) => {
 // Stripe og oversikt
 const strip = $("strip"), list = $("list");
 SLIDES.forEach((s,i) => {
-  const b = document.createElement("i"); b.style.setProperty("--c", COLORS[s.who]); strip.appendChild(b);
+  const b = document.createElement("i"); b.style.setProperty("--c", SEC[s.s].c); strip.appendChild(b);
   const row = document.createElement("button");
-  row.style.setProperty("--c", COLORS[s.who]);
-  row.innerHTML = `<span class="n">${i+1}</span><span class="sw"></span><span class="tt">${esc(s.title)}</span><span class="ww">${NAMES[s.who]}</span>`;
+  row.style.setProperty("--c", SEC[s.s].c);
+  row.innerHTML = `<span class="n">${i+1}</span><span class="sw"></span><span class="tt">${esc(s.title)}</span><span class="ww">${SEC[s.s].name}</span>`;
   row.addEventListener("click", () => { closeSheet(); go(i, false); });
   list.appendChild(row);
 });
@@ -435,9 +782,9 @@ function setCurrent(i){
   if (i === cur) return;
   cur = i;
   const s = SLIDES[i];
-  document.documentElement.style.setProperty("--who", COLORS[s.who]);
-  $("who").textContent = NAMES[s.who];
-  $("num").textContent = `${i+1} av ${N}`;
+  document.documentElement.style.setProperty("--who", SEC[s.s].c);
+  $("who").textContent = SEC[s.s].name;
+  $("num").innerHTML = `${SEC[s.s].time}<br>${i+1} av ${N}`;
   [...strip.children].forEach((b,j) => b.classList.toggle("on", j===i));
   [...list.children].forEach((b,j) => b.classList.toggle("cur", j===i));
   $("prev").disabled = i===0;
